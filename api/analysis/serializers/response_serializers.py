@@ -32,6 +32,15 @@ class AnalysisHistoryResultItemSerializer(serializers.Serializer):
     common_name = serializers.CharField()
     Description = serializers.CharField()
 
+class TechnicalReviewResponseSerializer(serializers.Serializer):
+    technician_name = serializers.CharField()
+    final_species = serializers.CharField(
+        required=False,
+        allow_null=True
+    )
+    technical_opinion = serializers.CharField()
+    was_corrected = serializers.BooleanField()
+    reviewed_at = serializers.DateTimeField()
 
 class AnalysisHistoryItemSerializer(serializers.Serializer):
     """Serializer para um item do histórico de análises."""
@@ -42,6 +51,10 @@ class AnalysisHistoryItemSerializer(serializers.Serializer):
     finished_at = serializers.DateTimeField(required=False, allow_null=True)
     image = serializers.CharField(required=False, allow_null=True)
     analysis_result = AnalysisHistoryResultItemSerializer(
+        required=False,
+        allow_null=True
+    )
+    technical_review = TechnicalReviewResponseSerializer(
         required=False,
         allow_null=True
     )
@@ -85,6 +98,10 @@ class AnalysisDetailResponseSerializer(serializers.Serializer):
     image = serializers.CharField()
     analysis_results = AnalysisDetailResultItemSerializer(many=True)
     error = AnalysisErrorSerializer(required=False, allow_null=True)
+    technical_review = TechnicalReviewResponseSerializer(
+        required=False,
+        allow_null=True
+    )
 
 
 class AllAnalysisItemSerializer(serializers.Serializer):

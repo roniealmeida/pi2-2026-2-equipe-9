@@ -226,7 +226,8 @@ class PlantAnalysisService:
             raise NotFound("Usuário não encontrado")
 
         search_request = SearchRequest.objects.select_related(
-            "error_log"
+            "error_log",
+            "technical_review__technician"
         ).filter(
             id=search_request_id,
             user_id=user_id
@@ -354,7 +355,18 @@ class PlantAnalysisService:
                 for result in search_request.results.all()
             ],
 
-            "error": error_data
+                "error": error_data,
+            "technical_review": (
+                {
+                    "technician_name": search_request.technical_review.technician.name,
+                    "final_species": search_request.technical_review.final_species,
+                    "technical_opinion": search_request.technical_review.technical_opinion,
+                    "was_corrected": search_request.technical_review.was_corrected,
+                    "reviewed_at": search_request.technical_review.reviewed_at,
+                }
+                if hasattr(search_request, "technical_review")
+                else None
+            ),
         }
 
     @staticmethod
@@ -371,6 +383,8 @@ class PlantAnalysisService:
         requests = SearchRequest.objects.filter(
             user=user,
             result_type=SearchRequest.RESULT_COMPLETE
+        ).select_related(
+            "technical_review__technician"
         ).prefetch_related(
             Prefetch(
                 "results",
@@ -398,6 +412,17 @@ class PlantAnalysisService:
                         "Description": request_obj.first_result[0].description,
                     }
                     if request_obj.first_result
+                    else None
+                ),
+                "technical_review": (
+                    {
+                        "technician_name": request_obj.technical_review.technician.name,
+                        "final_species": request_obj.technical_review.final_species,
+                        "technical_opinion": request_obj.technical_review.technical_opinion,
+                        "was_corrected": request_obj.technical_review.was_corrected,
+                        "reviewed_at": request_obj.technical_review.reviewed_at,
+                    }
+                    if hasattr(request_obj, "technical_review")
                     else None
                 )
             }
