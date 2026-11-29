@@ -177,6 +177,7 @@ class RegisterUserSerializer(serializers.Serializer):
             password=data["password"],
             role=data["role"],
             farm=farm_dto,
+            terms_accepted=self.validated_data["accept_terms"],
             professional_register=(
                 data.get("professional_register") or None
             ),

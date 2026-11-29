@@ -38,6 +38,12 @@ class User(models.Model):
     )
 
     password_hash = models.CharField(max_length=255)
+    terms_accepted = models.BooleanField(default=False)
+
+    terms_accepted_at = models.DateTimeField(
+        null=True,
+        blank=True
+    )
 
     @property
     def is_authenticated(self):

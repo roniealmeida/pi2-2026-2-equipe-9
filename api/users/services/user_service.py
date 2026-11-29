@@ -95,6 +95,8 @@ class UserService:
             name=dto.name,
             phone=dto.phone,
             password_hash=make_password(dto.password),
+            terms_accepted=dto.terms_accepted,
+            terms_accepted_at=datetime.now(UTC) if dto.terms_accepted else None,
             is_admin=False,
             role=dto.role,
             professional_register=(
@@ -135,7 +137,20 @@ class UserService:
                 municipality=dto.farm.municipality
             )
 
+        expiration = datetime.now(UTC) + timedelta(hours=24)
+
+        token = jwt.encode(
+            {
+                "sub": str(user.id),
+                "phone": user.phone,
+                "exp": expiration
+            },
+            config("JWT_SECRET_KEY"),
+            algorithm="HS256"
+        )
+
         return {
+            "token": token,
             "user": UserService._user_data(user, farm)
         }
 

@@ -1,7 +1,7 @@
 
 from dataclasses import dataclass
 from typing import Optional
-
+from datetime import datetime
 from users.dtos.farm_dto import FarmDTO
 
 
@@ -10,6 +10,8 @@ class RegisterUserDTO:
     name: str
     phone: str
     password: str
+    terms_accepted: bool = False
+    terms_accepted_at: Optional[datetime] = None
     role: str = "produtor"
     farm: Optional[FarmDTO] = None
     professional_register: Optional[str] = None

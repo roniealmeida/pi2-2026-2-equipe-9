@@ -106,30 +106,56 @@ login: async (telefoneOuIdentificador, password) => {
 
 
   register: async (payload) => {
-    set({ loading: true, error: null });
+  set({ loading: true, error: null });
 
-    try {
-      const formattedPayload = {
-        ...payload,
-        phone: formatPhoneE164(payload.phone),
-        role: normalizarPapel(payload),
-      };
+  try {
+    const formattedPayload = {
+      ...payload,
+      phone: formatPhoneE164(payload.phone),
+      role: normalizarPapel(payload),
+    };
 
-      const response = await api.post("users/", formattedPayload);
-      const data = response.data;
+    const response = await api.post("users/", formattedPayload);
+    const data = response.data;
 
-      set({ loading: false, error: null });
+    const userData = data.user || data;
+    const tokenRecebido = data.token || data.access;
 
-      return data;
-    } catch (error) {
-      const msg =
-        error?.response?.data?.message ||
-        error?.response?.data?.detail ||
-        "Erro ao realizar cadastro.";
-      set({ loading: false, error: msg });
-      throw error;
+    const papelNormalizado = normalizarPapel(userData);
+
+    const usuario = {
+      ...userData,
+      role: papelNormalizado,
+      is_admin: userData.is_admin === true || papelNormalizado === "admin",
+      is_technician:
+        userData.is_technician === true || papelNormalizado === "tecnico",
+    };
+
+    if (tokenRecebido) {
+      localStorage.setItem("token", tokenRecebido);
     }
-  },
+
+    localStorage.setItem("user", JSON.stringify(usuario));
+
+    set({
+      user: usuario,
+      token: tokenRecebido,
+      isAuthenticated: Boolean(tokenRecebido),
+      loading: false,
+      error: null,
+    });
+
+    return usuario;
+  } catch (error) {
+    const msg =
+      error?.response?.data?.message ||
+      error?.response?.data?.detail ||
+      "Erro ao realizar cadastro.";
+
+    set({ loading: false, error: msg });
+    throw error;
+  }
+},
 
   setUser: (user) => {
     if (user) {

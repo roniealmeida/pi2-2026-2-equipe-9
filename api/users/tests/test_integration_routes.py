@@ -1,5 +1,6 @@
 
 from django.contrib.auth.hashers import check_password, make_password
+from django.template import response
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -48,7 +49,11 @@ class UserIntegrationRoutesTests(APITestCase):
         self.assertFalse(user.is_admin)
         self.assertEqual(farm.name, "Fazenda Boa Esperanca")
         self.assertTrue(check_password("123456", user.password_hash))
+        self.assertTrue(user.terms_accepted)
+        self.assertIsNotNone(user.terms_accepted_at)
         self.assertEqual(response.data["user"]["id"], user.id)
+        self.assertIn("token", response.data)
+        self.assertTrue(response.data["token"])
 
     def test_cadastrar_usuario_sem_enviar_aceite_termos(self):
         dados = {
