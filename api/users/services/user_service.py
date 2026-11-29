@@ -35,16 +35,18 @@ class UserService:
         }
 
     @staticmethod
-    def _technician_profile_data(profile):
+    def _technician_profile_data(profile, user):
         if not profile:
             return None
 
         return {
             "technician_type": profile.technician_type,
-            "is_professor": profile.is_professor,
             "institution": profile.institution,
             "course": profile.course,
-            "qualification_description": profile.qualification_description
+            "specialty": user.specialty,
+            "qualification_description": profile.qualification_description,
+            "professional_register": user.professional_register,
+            "is_professor": profile.is_professor
         }
 
     @staticmethod
@@ -63,7 +65,7 @@ class UserService:
             "approval_status": user.approval_status,
             "can_approve_technicians": user.can_approve_technicians,
             "farm": UserService._farm_data(farm),
-            "technician_profile": UserService._technician_profile_data(profile)
+            "technician_profile": UserService._technician_profile_data(profile, user)
         }
 
     @staticmethod
@@ -308,7 +310,8 @@ class UserService:
                 "can_approve_technicians": user.can_approve_technicians,
                 "farm": UserService._farm_data(farm),
                 "technician_profile": UserService._technician_profile_data(
-                    getattr(user, "technician_profile", None)
+                    getattr(user, "technician_profile", None),
+                    user
                 )
             })
 
@@ -445,7 +448,8 @@ class UserService:
                 "approval_status": technician.approval_status,
                 "can_approve_technicians": technician.can_approve_technicians,
                 "technician_profile": UserService._technician_profile_data(
-                    getattr(technician, "technician_profile", None)
+                    getattr(technician, "technician_profile", None),
+                    technician
                 )
             })
 

@@ -9,6 +9,21 @@ class FarmResponseSerializer(serializers.Serializer):
     location = serializers.CharField()
     municipality = serializers.CharField()
 
+class TechnicianProfileResponseSerializer(serializers.Serializer):
+    technician_type = serializers.CharField()
+    institution = serializers.CharField()
+    course = serializers.CharField()
+    specialty = serializers.CharField(
+        required=False,
+        allow_null=True
+    )
+    qualification_description = serializers.CharField()
+    professional_register = serializers.CharField(
+        required=False,
+        allow_null=True
+    )
+    is_professor = serializers.BooleanField()
+
 
 class UserResponseSerializer(serializers.Serializer):
     """Serializer para resposta de dados do usuário."""
@@ -27,6 +42,11 @@ class UserResponseSerializer(serializers.Serializer):
     )
     status = serializers.CharField()
     farm = FarmResponseSerializer(required=False, allow_null=True)
+
+    technician_profile = TechnicianProfileResponseSerializer(
+        required=False,
+        allow_null=True
+    )
 
 
 class LoginResponseSerializer(serializers.Serializer):
