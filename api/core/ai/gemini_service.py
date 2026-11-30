@@ -19,6 +19,7 @@ class GeminiService:
     def analyse_image(image_data: str, mime_type: str) -> PlantAnalysisResponse:
 
         response = None
+        client = None
 
         try:
             image_bytes = base64.b64decode(image_data)
@@ -26,7 +27,15 @@ class GeminiService:
             client = genai.Client(
                 api_key=config("GEMINI_API_KEY"),
                 http_options=types.HttpOptions(
-                    timeout=90000
+                    timeout=30000,
+                    retry_options=types.HttpRetryOptions(
+                        attempts=3,
+                        initial_delay=1,
+                        max_delay=5,
+                        exp_base=2,
+                        jitter=1,
+                        http_status_codes=[408, 429, 500, 502, 503, 504]
+                    )
                 )
             )
 
@@ -58,7 +67,7 @@ class GeminiService:
             )
 
         finally:
-            if 'client' in locals():
+            if client is not None:
                 client.close()
 
         return result
