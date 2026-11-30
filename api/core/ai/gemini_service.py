@@ -40,7 +40,7 @@ class GeminiService:
             )
 
             response = client.models.generate_content(
-                model="gemini-3.8-flash",
+                model=config("GEMINI_MODEL", default="gemini-3.1-flash-lite"),
                 contents=[
                     PROMPT,
                     types.Part.from_bytes(
