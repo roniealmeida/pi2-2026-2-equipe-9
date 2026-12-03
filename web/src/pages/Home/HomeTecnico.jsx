@@ -161,6 +161,23 @@ export default function HomeTecnico() {
     }
   };
 
+  const extrairErroBackend = (err) => {
+    const data = err?.response?.data;
+    if (!data) return "Não foi possível conectar ao servidor. Verifique se a API está rodando.";
+    if (typeof data === "string") return data;
+    if (data.message) return data.message;
+    if (data.detail) return data.detail;
+
+    const mensagensCampos = Object.entries(data)
+      .map(([campo, msgs]) => {
+        const texto = Array.isArray(msgs) ? msgs.join(", ") : String(msgs);
+        return `${campo}: ${texto}`;
+      })
+      .join(" | ");
+
+    return mensagensCampos || "Não foi possível salvar os dados da planta. Tente novamente.";
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErroEnvio("");
@@ -193,7 +210,9 @@ export default function HomeTecnico() {
         symptoms: sintomas.trim(),
       };
 
-      await api.post("plants/", payload);
+      const response = await api.post("plants/", payload);
+
+      console.log("Planta salva com sucesso:", response.data);
 
       setSucessoEnvio("Planta cadastrada com sucesso!");
       setNomeCientifico("");
@@ -213,12 +232,8 @@ export default function HomeTecnico() {
         fileInputRef.current.value = "";
       }
     } catch (err) {
-      console.error("Erro ao salvar planta:", err);
-      const msg =
-        err?.response?.data?.message ||
-        err?.response?.data?.detail ||
-        "Não foi possível salvar os dados da planta. Tente novamente.";
-      setErroEnvio(msg);
+      console.error("Erro detalhado ao salvar planta:", err?.response?.data || err);
+      setErroEnvio(extrairErroBackend(err));
     } finally {
       setEnviando(false);
     }
@@ -265,7 +280,6 @@ export default function HomeTecnico() {
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
               >
-                {/* Círculo de fundo */}
                 <circle
                   cx="130"
                   cy="130"
@@ -277,7 +291,6 @@ export default function HomeTecnico() {
                 />
                 <circle cx="130" cy="130" r="90" fill="rgba(4, 114, 75, 0.28)" />
 
-                {/* Folha botânica decorativa no canto */}
                 <path
                   d="M188 64C168 66 154 81 154 100C173 100 188 86 188 64Z"
                   fill="#00c47d"
@@ -289,9 +302,7 @@ export default function HomeTecnico() {
                   strokeLinecap="round"
                 />
 
-                {/* Silhueta do Técnico (Cabeça e Jaleco) */}
                 <circle cx="118" cy="96" r="26" fill="#e2f5ee" />
-                {/* Óculos técnicos */}
                 <rect
                   x="102"
                   y="90"
@@ -319,12 +330,10 @@ export default function HomeTecnico() {
                   strokeWidth="2.2"
                 />
 
-                {/* Corpo / Jaleco */}
                 <path
                   d="M72 184C72 155 92 136 118 136C144 136 164 155 164 184V198H72V184Z"
                   fill="#ffffff"
                 />
-                {/* Gola em V do jaleco */}
                 <path
                   d="M104 137L118 164L132 137"
                   stroke="#009963"
@@ -332,7 +341,6 @@ export default function HomeTecnico() {
                   strokeLinejoin="round"
                 />
 
-                {/* Prancheta / Tablet de Análise */}
                 <rect
                   x="136"
                   y="134"
@@ -343,7 +351,6 @@ export default function HomeTecnico() {
                   stroke="#00c47d"
                   strokeWidth="2.5"
                 />
-                {/* Ícone de planta na tela da prancheta */}
                 <path
                   d="M163 176V156"
                   stroke="#00c47d"
@@ -358,7 +365,6 @@ export default function HomeTecnico() {
                   d="M163 160C172 160 177 154 177 147C170 147 163 152 163 160Z"
                   fill="#2ecc71"
                 />
-                {/* Check de validação */}
                 <circle cx="184" cy="196" r="14" fill="#009963" />
                 <path
                   d="M178 196L182 200L191 191"

@@ -24,17 +24,19 @@ export default function EditarPerfil() {
   const [cidadeSelecionada, setCidadeSelecionada] = useState("");
   const [menuAberto, setMenuAberto] = useState(false);
 
-  const [loading] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [mensagemFeedback, setMensagemFeedback] = useState({ tipo: "", texto: "" });
 
   const userRole = (user?.role || user?.user_type || user?.tipo || "produtor").toLowerCase();
-  const techData = user?.technician || user || {};
+  const techData = user?.technician || user?.tecnico || user?.student || user || {};
 
   const ehTecnico =
     user?.is_technician === true ||
-    ["technician", "tecnico"].includes(userRole) ||
+    ["technician", "tecnico", "estudante", "student"].includes(userRole) ||
     Boolean(techData?.technician_type) ||
+    Boolean(techData?.course || techData?.curso) ||
+    Boolean(techData?.institution || techData?.educational_institution) ||
     techData?.is_professor === true ||
     Boolean(techData?.professional_register);
 
@@ -99,13 +101,46 @@ export default function EditarPerfil() {
       .catch((err) => console.error("Erro ao carregar municípios:", err));
   }, [estadoSelecionado, ehTecnico]);
 
+  const normalizarTipoTecnico = (rawType, tech, isProf) => {
+    const t = String(rawType || "").toLowerCase().trim();
+    if (["estudante", "student"].includes(t)) return "estudante";
+    if (["profissional", "professional", "professor"].includes(t)) return "profissional";
+    if (isProf || tech.specialty || tech.qualification_description || tech.professional_register) {
+      return "profissional";
+    }
+    if (tech.course || tech.curso || tech.institution || tech.educational_institution || tech.instituicao) {
+      return "estudante";
+    }
+    return "";
+  };
+
   const preencherDadosDoUsuario = (u) => {
     if (!u) return;
-    const tech = u.technician || u;
-    const isProf = Boolean(tech.is_professor);
-    const tipoDetectado =
-      tech.technician_type ||
-      (isProf || tech.specialty || tech.qualification_description ? "profissional" : "");
+    const tech = u.technician || u.tecnico || u.student || u;
+    const isProf = Boolean(tech.is_professor ?? u.is_professor);
+    const tipoDetectado = normalizarTipoTecnico(
+      tech.technician_type || tech.type || u.technician_type || u.profile_type,
+      tech,
+      isProf
+    );
+
+    const instituicaoValor =
+      tech.institution ||
+      tech.educational_institution ||
+      tech.institution_name ||
+      tech.instituicao ||
+      u.institution ||
+      u.educational_institution ||
+      u.instituicao ||
+      "";
+
+    const cursoValor =
+      tech.course ||
+      tech.course_name ||
+      tech.curso ||
+      u.course ||
+      u.curso ||
+      "";
 
     setDados({
       nome: u.name || "",
@@ -114,11 +149,11 @@ export default function EditarPerfil() {
       fazenda: u.farm?.name || "",
       tipoTecnico: tipoDetectado,
       isProfessor: isProf,
-      instituicao: tech.institution || "",
-      curso: tech.course || "",
-      especialidade: tech.specialty || "",
-      qualificacao: tech.qualification_description || "",
-      registroProfissional: tech.professional_register || "",
+      instituicao: instituicaoValor,
+      curso: cursoValor,
+      especialidade: tech.specialty || u.specialty || "",
+      qualificacao: tech.qualification_description || u.qualification_description || "",
+      registroProfissional: tech.professional_register || u.professional_register || "",
     });
     setEstadoSelecionado(u.farm?.state || "");
     setCidadeSelecionada(u.farm?.municipality || "");
@@ -126,7 +161,30 @@ export default function EditarPerfil() {
 
   useEffect(() => {
     preencherDadosDoUsuario(user);
-  }, [user]);
+
+    // Busca dados completos do perfil no backend caso o store do login venha resumido
+    const carregarPerfilCompleto = async () => {
+      if (!user?.id) return;
+      try {
+        setLoading(true);
+        const res = await api.get(`users/profile/?user_id=${user.id}`);
+        const perfilAtualizado = res?.data?.user || res?.data;
+        if (perfilAtualizado && perfilAtualizado.id) {
+          const mesclado = { ...user, ...perfilAtualizado };
+          setUser(mesclado);
+          preencherDadosDoUsuario(mesclado);
+        }
+      } catch (err) {
+        // Mantém os dados já carregados do store se a rota GET não estiver habilitada
+        console.warn("Usando dados locais do perfil:", err?.response?.status || err?.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    carregarPerfilCompleto();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
 
   const toggleEditar = (campo) => {
     setEditando((prev) => ({ ...prev, [campo]: !prev[campo] }));
@@ -197,8 +255,9 @@ export default function EditarPerfil() {
       const updatedUser = response?.data?.user;
 
       if (updatedUser) {
-        setUser(updatedUser);
-        preencherDadosDoUsuario(updatedUser);
+        const mesclado = { ...user, ...updatedUser };
+        setUser(mesclado);
+        preencherDadosDoUsuario(mesclado);
         setMensagemFeedback({
           tipo: "sucesso",
           texto: "Dados cadastrais atualizados com sucesso!",
@@ -229,8 +288,10 @@ export default function EditarPerfil() {
     if (dados.tipoTecnico === "profissional") {
       return dados.isProfessor ? "Profissional / Professor(a)" : "Profissional";
     }
-    return "Não informado";
+    return "Estudante";
   };
+
+  const ehEstudante = dados.tipoTecnico !== "profissional";
 
   return (
     <div className="home-page modo-confirmacao">
@@ -263,7 +324,7 @@ export default function EditarPerfil() {
       </header>
 
       <main className="editar-perfil-container">
-        <BotaoVoltarMenu/>
+        <BotaoVoltarMenu />
         <h2>Meu Perfil - Dados Cadastrais</h2>
 
         {loading ? (
@@ -375,7 +436,7 @@ export default function EditarPerfil() {
                     <h3>Perfil Técnico</h3>
 
                     <div className="campo-com-botao">
-                      <label htmlFor="categoriaTecnico">Categoria</label>
+                      <label htmlFor="categoriaTecnico">Tipo de Perfil</label>
                       <div className="input-botao-wrapper">
                         <input
                           type="text"
@@ -386,11 +447,11 @@ export default function EditarPerfil() {
                       </div>
                     </div>
 
-                    {(dados.tipoTecnico === "estudante" ||
+                    {(ehEstudante ||
                       (dados.tipoTecnico === "profissional" && dados.isProfessor)) && (
                       <div className="campo-com-botao">
                         <label htmlFor="instituicao">
-                          {dados.tipoTecnico === "estudante"
+                          {ehEstudante
                             ? "Instituição de Ensino"
                             : "Instituição onde leciona"}
                         </label>
@@ -405,7 +466,7 @@ export default function EditarPerfil() {
                       </div>
                     )}
 
-                    {dados.tipoTecnico === "estudante" && (
+                    {ehEstudante && (
                       <div className="campo-com-botao">
                         <label htmlFor="curso">Curso</label>
                         <div className="input-botao-wrapper">

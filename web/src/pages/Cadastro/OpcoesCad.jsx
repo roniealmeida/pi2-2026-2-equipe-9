@@ -29,7 +29,7 @@ export default function OpcoesCad() {
           </button>
         </div>
         <div id="opcao-voltar">
-          <button type="button" onClick={() => navigate("/")}>
+          <button type="button" onClick={() => navigate("/login")}>
             Voltar
           </button>
         </div>

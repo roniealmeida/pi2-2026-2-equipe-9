@@ -118,7 +118,7 @@ export default function MenuLateral({ menuAberto, setMenuAberto }) {
           <hr className="menu-divisor" />
           <ul className="menu-opcoes">
             <li className="opcao-item sair">
-              <Link to="/" className="link-wrapper link-sair" onClick={fechar}>
+              <Link to="/login" className="link-wrapper link-sair" onClick={fechar}>
                 <img className="menu-icon" src={iconLogout} alt="" />
                 <span>Sair</span>
               </Link>
