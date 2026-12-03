@@ -1,3 +1,4 @@
+
 import axios from "axios";
 import useAuthStore from "../stores/authStore";
 
@@ -9,9 +10,15 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  const ehLogin = config.url?.includes("users/login");
+  const url = config.url?.replace(/^\/+/, "").split("?")[0];
+  const metodo = config.method?.toLowerCase();
 
-  if (ehLogin) {
+  const ehLogin = url?.includes("users/login");
+  const ehCadastro = url === "users/" && metodo === "post";
+
+  // Login e cadastro são operações públicas.
+  // Não devem enviar um token antigo ou expirado.
+  if (ehLogin || ehCadastro) {
     return config;
   }
 
