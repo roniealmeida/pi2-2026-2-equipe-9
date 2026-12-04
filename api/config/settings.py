@@ -123,6 +123,15 @@ SPECTACULAR_SETTINGS = {
         },
     ],
     'SCHEMA_PATH_PREFIX': '/api',
+    'ENUM_NAME_OVERRIDES': {
+        'UserStatusEnum': 'users.models.user_model.UserStatus.choices',
+        'TechnicianApprovalStatusEnum': 'users.models.user_model.TechnicianApprovalStatus.choices',
+        'SpeciesStatusEnum': 'flora.models.SpeciesStatus.choices',
+        'ApprovalStatusEnum': [
+            ('aprovado', 'aprovado'),
+            ('rejeitado', 'rejeitado'),
+        ],
+    },
 }
 
 

@@ -1,0 +1,1458 @@
+openapi: 3.0.3
+info:
+  title: UFC Plant Analysis API
+  version: 1.0.0
+  description: API para análise de plantas e gestão de usuários
+  contact:
+    name: UFC Plant Analysis
+    url: https://www.ufc.br
+  license:
+    name: MIT
+paths:
+  /api/analysis/:
+    get:
+      operationId: analysis_list
+      description: Retorna todas as análises completamente identificadas realizadas
+        por um usuário. Inclui informações da imagem e o primeiro resultado de análise
+        de cada busca.
+      summary: Listar Histórico de Análises
+      parameters:
+      - in: query
+        name: userId
+        schema:
+          type: integer
+        description: ID do usuário proprietário das análises
+        required: true
+      tags:
+      - analysis
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AnalysisHistoryItem'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                description: userId não fornecido ou inválido
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                description: Usuário não encontrado
+          description: ''
+    post:
+      operationId: analysis_create
+      description: Realiza análise de uma imagem de planta e retorna diagnóstico com
+        base em IA.
+      summary: Criar Análise de Planta
+      tags:
+      - analysis
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Analysis'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Analysis'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Analysis'
+        required: true
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisCreateResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                description: Dados inválidos ou imagem em formato inválido
+          description: ''
+  /api/analysis/{id}/:
+    get:
+      operationId: analysis_retrieve
+      description: Retorna detalhes completos de uma análise específica.
+      summary: Obter Detalhes de Análise
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: ID da análise
+        required: true
+      - in: query
+        name: userId
+        schema:
+          type: integer
+        description: ID do usuário
+        required: true
+      tags:
+      - analysis
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                description: Identificador não fornecido ou inválido
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                description: Usuário ou análise não encontrada
+          description: ''
+  /api/analysis/{id}/review/:
+    patch:
+      operationId: analysis_review_partial_update
+      description: Permite que um técnico autorizado registre uma revisão técnica
+        de uma análise de planta.
+      summary: Registrar revisão técnica de análise
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: ID da análise
+        required: true
+      tags:
+      - analysis
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTechnicalReview'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedTechnicalReview'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedTechnicalReview'
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                description: Revisão registrada com sucesso.
+          description: ''
+  /api/analysis/all-analysis/:
+    get:
+      operationId: analysis_all_analysis_list
+      description: Retorna todas as análises de todos os usuários (sucesso e erro).
+        Para análises bem-sucedidas, retorna o nome da primeira planta identificada.
+        Para análises com erro, retorna a descrição do erro. Apenas administradores
+        podem acessar.
+      summary: Listar Todas as Análises
+      parameters:
+      - in: query
+        name: requested_by
+        schema:
+          type: integer
+        description: ID do usuário solicitante (deve ser administrador)
+        required: true
+      tags:
+      - analysis
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AllAnalysisItem'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                description: Parâmetro requested_by não fornecido ou inválido
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                description: Usuário solicitante não é administrador
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                description: Usuário solicitante não encontrado
+          description: ''
+  /api/analysis/pending/:
+    get:
+      operationId: analysis_pending_retrieve
+      description: Lista análises concluídas que ainda não foram revisadas.
+      summary: Listar análises pendentes de revisão técnica
+      tags:
+      - analysis
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Analysis'
+          description: ''
+  /api/plants/:
+    get:
+      operationId: plants_list
+      summary: Listar catálogo oficial da flora
+      tags:
+      - plants
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FloraSpecies'
+          description: ''
+    post:
+      operationId: plants_create
+      summary: Cadastrar espécie na flora
+      tags:
+      - plants
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FloraSpecies'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FloraSpecies'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FloraSpecies'
+        required: true
+      security:
+      - BearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FloraSpecies'
+          description: ''
+  /api/plants/{id}/review/:
+    patch:
+      operationId: plants_review_partial_update
+      description: Permite que um usuário autorizado aprove ou rejeite uma espécie
+        cadastrada na flora.
+      summary: Aprovar ou rejeitar espécie
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: ID da espécie
+        required: true
+      tags:
+      - plants
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedFloraReview'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedFloraReview'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedFloraReview'
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FloraSpecies'
+          description: ''
+  /api/plants/pending/:
+    get:
+      operationId: plants_pending_list
+      summary: Listar espécies pendentes de aprovação
+      tags:
+      - plants
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FloraSpecies'
+          description: ''
+  /api/schema/:
+    get:
+      operationId: schema_retrieve
+      description: |-
+        OpenApi3 schema for this API. Format can be selected via content negotiation.
+
+        - YAML: application/vnd.oai.openapi
+        - JSON: application/vnd.oai.openapi+json
+      parameters:
+      - in: query
+        name: format
+        schema:
+          type: string
+          enum:
+          - json
+          - yaml
+      - in: query
+        name: lang
+        schema:
+          type: string
+          enum:
+          - af
+          - ar
+          - ar-dz
+          - ast
+          - az
+          - be
+          - bg
+          - bn
+          - br
+          - bs
+          - ca
+          - ckb
+          - cs
+          - cy
+          - da
+          - de
+          - dsb
+          - el
+          - en
+          - en-au
+          - en-gb
+          - eo
+          - es
+          - es-ar
+          - es-co
+          - es-mx
+          - es-ni
+          - es-ve
+          - et
+          - eu
+          - fa
+          - fi
+          - fr
+          - fy
+          - ga
+          - gd
+          - gl
+          - he
+          - hi
+          - hr
+          - hsb
+          - hu
+          - hy
+          - ia
+          - id
+          - ig
+          - io
+          - is
+          - it
+          - ja
+          - ka
+          - kab
+          - kk
+          - km
+          - kn
+          - ko
+          - ky
+          - lb
+          - lt
+          - lv
+          - mk
+          - ml
+          - mn
+          - mr
+          - ms
+          - my
+          - nb
+          - ne
+          - nl
+          - nn
+          - os
+          - pa
+          - pl
+          - pt
+          - pt-br
+          - ro
+          - ru
+          - sk
+          - sl
+          - sq
+          - sr
+          - sr-latn
+          - sv
+          - sw
+          - ta
+          - te
+          - tg
+          - th
+          - tk
+          - tr
+          - tt
+          - udm
+          - ug
+          - uk
+          - ur
+          - uz
+          - vi
+          - zh-hans
+          - zh-hant
+      tags:
+      - schema
+      security:
+      - BearerAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/vnd.oai.openapi:
+              schema:
+                type: object
+                additionalProperties: {}
+            application/yaml:
+              schema:
+                type: object
+                additionalProperties: {}
+            application/vnd.oai.openapi+json:
+              schema:
+                type: object
+                additionalProperties: {}
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/users/:
+    get:
+      operationId: users_retrieve
+      description: Lista os usuários cadastrados. Exige autenticação e autorização
+        de administrador.
+      summary: Listar Usuários
+      parameters:
+      - in: query
+        name: requested_by
+        schema:
+          type: integer
+        description: ID do usuário solicitante.
+        required: true
+      tags:
+      - users
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                description: requested_by é obrigatório
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                description: Acesso negado
+          description: ''
+    post:
+      operationId: users_create
+      description: Cria uma nova conta de usuário.
+      summary: Registrar Novo Usuário
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterUser'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RegisterUser'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RegisterUser'
+        required: true
+      security:
+      - BearerAuth: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterUserResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                description: Dados inválidos
+          description: ''
+  /api/users/{id}/approval/:
+    patch:
+      operationId: users_approval_partial_update
+      description: Permite que um administrador ou técnico aprovador aprove ou rejeite
+        um cadastro pendente.
+      summary: Aprovar ou Rejeitar Técnico
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: ID do técnico
+        required: true
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedReviewTechnician'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedReviewTechnician'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedReviewTechnician'
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                description: Dados inválidos ou técnico não pendente
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                description: Acesso negado
+          description: ''
+  /api/users/{id}/approval-authority/:
+    patch:
+      operationId: users_approval_authority_partial_update
+      description: Permite alterar a autorização de um técnico para aprovar ou rejeitar
+        outros técnicos.
+      summary: Alterar Autoridade de Aprovação do Técnico
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: ID do técnico
+        required: true
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTechnicianApprovalAuthority'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedTechnicianApprovalAuthority'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedTechnicianApprovalAuthority'
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                description: Dados inválidos
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                description: Acesso negado
+          description: ''
+  /api/users/admins/:
+    post:
+      operationId: users_admins_create
+      description: Cria um administrador usando identificador de acesso, sem exigir
+        telefone. Exige administrador ativo.
+      summary: Registrar Administrador
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterAdmin'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RegisterAdmin'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RegisterAdmin'
+        required: true
+      security:
+      - BearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterUserResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                description: Dados inválidos
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                description: Acesso negado
+          description: ''
+  /api/users/admins/list/:
+    get:
+      operationId: users_admins_list_retrieve
+      description: Lista os administradores cadastrados. Exige autenticação e autorização
+        de administrador.
+      summary: Listar Administradores
+      parameters:
+      - in: query
+        name: requested_by
+        schema:
+          type: integer
+        description: ID do usuário solicitante.
+        required: true
+      tags:
+      - users
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                description: requested_by é obrigatório
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                description: Acesso negado
+          description: ''
+  /api/users/login/:
+    post:
+      operationId: users_login_create
+      description: Autentica produtores e técnicos com telefone, e administradores
+        com identificador administrativo.
+      summary: Fazer Login
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Login'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Login'
+        required: true
+      security:
+      - BearerAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                description: Dados inválidos
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                description: Telefone ou identificador e senha incorretos
+          description: ''
+  /api/users/profile/:
+    patch:
+      operationId: users_profile_partial_update
+      description: Atualiza os dados de perfil e fazenda do usuário autenticado.
+      summary: Atualizar Dados Cadastrais
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUpdateUser'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedUpdateUser'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedUpdateUser'
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterUserResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                description: Dados inválidos
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                description: Acesso negado
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                description: Usuário não encontrado
+          description: ''
+  /api/users/status/:
+    patch:
+      operationId: users_status_partial_update
+      description: Altera o status de um usuário.
+      summary: Alterar Status do Usuário
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedChangeStatus'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedChangeStatus'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedChangeStatus'
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                description: Dados inválidos
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                description: Acesso negado
+          description: ''
+  /api/users/technicians/pending/:
+    get:
+      operationId: users_technicians_pending_retrieve
+      description: Lista os técnicos que aguardam aprovação. Disponível para administradores
+        e técnicos aprovadores.
+      summary: Listar Técnicos Pendentes
+      tags:
+      - users
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                description: Acesso negado
+          description: ''
+components:
+  schemas:
+    AllAnalysisItem:
+      type: object
+      description: Serializer para um item da listagem completa de análises.
+      properties:
+        search_request_id:
+          type: integer
+        request_date:
+          type: string
+          format: date-time
+        status:
+          type: integer
+        result:
+          type: string
+          nullable: true
+      required:
+      - request_date
+      - result
+      - search_request_id
+      - status
+    Analysis:
+      type: object
+      description: Serializer para análise de imagens de plantas.
+      properties:
+        image:
+          type: string
+          description: Imagem JPG ou PNG em formato Base64 Data URI
+      required:
+      - image
+    AnalysisCreateResponse:
+      type: object
+      description: Serializer para resposta de criação de análise.
+      properties:
+        search_request_id:
+          type: integer
+        result_type:
+          type: integer
+        analysis_results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalysisResultItem'
+        error_message:
+          type: string
+          nullable: true
+      required:
+      - analysis_results
+      - result_type
+      - search_request_id
+    AnalysisDetailResponse:
+      type: object
+      description: Serializer para resposta de detalhes de análise.
+      properties:
+        search_request_id:
+          type: integer
+        result_type:
+          type: integer
+        status:
+          type: integer
+        image:
+          type: string
+        analysis_results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalysisDetailResultItem'
+        error:
+          allOf:
+          - $ref: '#/components/schemas/AnalysisError'
+          nullable: true
+        technical_review:
+          allOf:
+          - $ref: '#/components/schemas/TechnicalReviewResponse'
+          nullable: true
+      required:
+      - analysis_results
+      - image
+      - result_type
+      - search_request_id
+      - status
+    AnalysisDetailResultItem:
+      type: object
+      description: Serializer para um resultado individual dos detalhes.
+      properties:
+        id:
+          type: integer
+        common_name:
+          type: string
+        scientific_name:
+          type: string
+        susceptible_animal_species:
+          type: array
+          items:
+            type: string
+        human_risks:
+          type: string
+        description:
+          type: string
+        common_symptoms:
+          type: array
+          items:
+            type: string
+        recommended_actions:
+          type: array
+          items:
+            type: string
+        confidence_score:
+          type: number
+          format: double
+      required:
+      - common_name
+      - common_symptoms
+      - confidence_score
+      - description
+      - human_risks
+      - id
+      - recommended_actions
+      - scientific_name
+      - susceptible_animal_species
+    AnalysisError:
+      type: object
+      description: Serializer para erros apresentados ao usuário.
+      properties:
+        code:
+          type: string
+        title:
+          type: string
+        message:
+          type: string
+      required:
+      - code
+      - message
+      - title
+    AnalysisHistoryItem:
+      type: object
+      description: Serializer para um item do histórico de análises.
+      properties:
+        search_request_id:
+          type: integer
+        status:
+          type: integer
+        result_type:
+          type: integer
+        request_date:
+          type: string
+          format: date-time
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        image:
+          type: string
+          nullable: true
+        analysis_result:
+          allOf:
+          - $ref: '#/components/schemas/AnalysisHistoryResultItem'
+          nullable: true
+        technical_review:
+          allOf:
+          - $ref: '#/components/schemas/TechnicalReviewResponse'
+          nullable: true
+      required:
+      - request_date
+      - result_type
+      - search_request_id
+      - status
+    AnalysisHistoryResultItem:
+      type: object
+      description: Serializer para o resultado de análise no histórico.
+      properties:
+        common_name:
+          type: string
+        Description:
+          type: string
+      required:
+      - Description
+      - common_name
+    AnalysisResultItem:
+      type: object
+      description: Serializer para um item de resultado de análise.
+      properties:
+        common_name:
+          type: string
+        scientific_name:
+          type: string
+        susceptible_animal_species:
+          type: array
+          items:
+            type: string
+        human_risks:
+          type: string
+        description:
+          type: string
+        common_symptoms:
+          type: array
+          items:
+            type: string
+        recommended_actions:
+          type: array
+          items:
+            type: string
+        confidence_score:
+          type: number
+          format: double
+      required:
+      - common_name
+      - common_symptoms
+      - confidence_score
+      - description
+      - human_risks
+      - recommended_actions
+      - scientific_name
+      - susceptible_animal_species
+    ApprovalStatusEnum:
+      enum:
+      - aprovado
+      - rejeitado
+      type: string
+      description: |-
+        * `aprovado` - aprovado
+        * `rejeitado` - rejeitado
+    FarmResponse:
+      type: object
+      description: Serializer para resposta de dados da fazenda.
+      properties:
+        name:
+          type: string
+        state:
+          type: string
+        location:
+          type: string
+        municipality:
+          type: string
+      required:
+      - location
+      - municipality
+      - name
+    FloraSpecies:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        scientific_name:
+          type: string
+          maxLength: 150
+        popular_name:
+          type: string
+          maxLength: 150
+        symptoms:
+          type: string
+          maxLength: 500
+        image:
+          type: string
+          writeOnly: true
+        image_url:
+          type: string
+          nullable: true
+          readOnly: true
+        submitted_by_name:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SpeciesStatusEnum'
+          readOnly: true
+        submitted_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - id
+      - image
+      - image_url
+      - popular_name
+      - scientific_name
+      - status
+      - submitted_at
+      - submitted_by_name
+    Login:
+      type: object
+      properties:
+        phone:
+          type: string
+          nullable: true
+          description: Telefone de produtores e técnicos.
+        login_identifier:
+          type: string
+          description: Identificador de acesso administrativo.
+          maxLength: 50
+        password:
+          type: string
+          writeOnly: true
+          description: Senha do usuário (mínimo 6 caracteres).
+          minLength: 6
+      required:
+      - password
+    LoginResponse:
+      type: object
+      description: Serializer para resposta de login.
+      properties:
+        token:
+          type: string
+        user:
+          $ref: '#/components/schemas/UserResponse'
+      required:
+      - token
+      - user
+    PatchedChangeStatus:
+      type: object
+      properties:
+        requested_by:
+          type: integer
+        user_id:
+          type: integer
+        status:
+          type: integer
+    PatchedFloraReview:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/ApprovalStatusEnum'
+        review_note:
+          type: string
+          maxLength: 2000
+    PatchedReviewTechnician:
+      type: object
+      properties:
+        approval_status:
+          $ref: '#/components/schemas/ApprovalStatusEnum'
+    PatchedTechnicalReview:
+      type: object
+      properties:
+        status:
+          type: string
+        especieFinal:
+          type: string
+          nullable: true
+        parecerTecnico:
+          type: string
+        corrigidoPeloTecnico:
+          type: boolean
+    PatchedTechnicianApprovalAuthority:
+      type: object
+      properties:
+        can_approve_technicians:
+          type: boolean
+    PatchedUpdateUser:
+      type: object
+      description: Serializer para atualização de dados cadastrais do usuário.
+      properties:
+        user_id:
+          type: integer
+          description: ID do usuário a ser atualizado
+        name:
+          type: string
+          description: Nome completo do usuário
+          maxLength: 150
+        phone:
+          type: string
+          description: 'Telefone do usuário no formato brasileiro (Ex: +55 11 99999-9999)'
+        farm_name:
+          type: string
+          description: Nome da fazenda
+          maxLength: 150
+        state:
+          type: string
+          description: Estado onde a fazenda está localizada
+          maxLength: 150
+        location:
+          type: string
+          description: Localização/endereço da fazenda
+          maxLength: 150
+        municipality:
+          type: string
+          description: Município onde a fazenda está localizada
+          maxLength: 150
+    RegisterAdmin:
+      type: object
+      properties:
+        requested_by:
+          type: integer
+        name:
+          type: string
+          maxLength: 150
+        login_identifier:
+          type: string
+          maxLength: 50
+        password:
+          type: string
+          writeOnly: true
+          minLength: 6
+        confirm_password:
+          type: string
+          writeOnly: true
+      required:
+      - confirm_password
+      - login_identifier
+      - name
+      - password
+      - requested_by
+    RegisterFarm:
+      type: object
+      description: Serializer para dados da fazenda.
+      properties:
+        name:
+          type: string
+          description: Nome da fazenda
+          maxLength: 150
+        state:
+          type: string
+          description: Estado onde a fazenda está localizada
+          maxLength: 150
+        location:
+          type: string
+          description: Localização/endereço da fazenda
+          maxLength: 150
+        municipality:
+          type: string
+          description: Município onde a fazenda está localizada
+          maxLength: 150
+      required:
+      - location
+      - municipality
+      - name
+      - state
+    RegisterUser:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 150
+        accept_terms:
+          type: boolean
+        phone:
+          type: string
+        password:
+          type: string
+          writeOnly: true
+          minLength: 6
+        confirm_password:
+          type: string
+          writeOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          default: produtor
+        professional_register:
+          type: string
+          maxLength: 100
+        specialty:
+          type: string
+          maxLength: 150
+        technician_type:
+          $ref: '#/components/schemas/TechnicianTypeEnum'
+        is_professor:
+          type: boolean
+          default: false
+        institution:
+          type: string
+          maxLength: 200
+        course:
+          type: string
+          maxLength: 150
+        qualification_description:
+          type: string
+        farm:
+          allOf:
+          - $ref: '#/components/schemas/RegisterFarm'
+          nullable: true
+      required:
+      - accept_terms
+      - confirm_password
+      - name
+      - password
+      - phone
+    RegisterUserResponse:
+      type: object
+      description: Serializer para resposta de registro de usuário.
+      properties:
+        user:
+          $ref: '#/components/schemas/UserResponse'
+      required:
+      - user
+    RoleEnum:
+      enum:
+      - produtor
+      - tecnico
+      type: string
+      description: |-
+        * `produtor` - produtor
+        * `tecnico` - tecnico
+    SpeciesStatusEnum:
+      enum:
+      - pendente
+      - aprovado
+      - rejeitado
+      type: string
+      description: |-
+        * `pendente` - Pendente
+        * `aprovado` - Aprovado
+        * `rejeitado` - Rejeitado
+    TechnicalReviewResponse:
+      type: object
+      properties:
+        technician_name:
+          type: string
+        final_species:
+          type: string
+          nullable: true
+        technical_opinion:
+          type: string
+        was_corrected:
+          type: boolean
+        reviewed_at:
+          type: string
+          format: date-time
+      required:
+      - reviewed_at
+      - technical_opinion
+      - technician_name
+      - was_corrected
+    TechnicianProfileResponse:
+      type: object
+      properties:
+        technician_type:
+          type: string
+        institution:
+          type: string
+        course:
+          type: string
+        specialty:
+          type: string
+          nullable: true
+        qualification_description:
+          type: string
+        professional_register:
+          type: string
+          nullable: true
+        is_professor:
+          type: boolean
+      required:
+      - course
+      - institution
+      - is_professor
+      - qualification_description
+      - technician_type
+    TechnicianTypeEnum:
+      enum:
+      - estudante
+      - profissional
+      type: string
+      description: |-
+        * `estudante` - Estudante
+        * `profissional` - Profissional
+    UserResponse:
+      type: object
+      description: Serializer para resposta de dados do usuário.
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        phone:
+          type: string
+        is_admin:
+          type: boolean
+        role:
+          type: string
+        professional_register:
+          type: string
+          nullable: true
+        specialty:
+          type: string
+          nullable: true
+        status:
+          type: string
+        farm:
+          allOf:
+          - $ref: '#/components/schemas/FarmResponse'
+          nullable: true
+        technician_profile:
+          allOf:
+          - $ref: '#/components/schemas/TechnicianProfileResponse'
+          nullable: true
+      required:
+      - id
+      - is_admin
+      - name
+      - phone
+      - status
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+servers:
+- url: http://localhost:8000
+  description: Local Development Server
+- url: http://127.0.0.1:8000
+  description: Localhost

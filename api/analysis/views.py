@@ -22,11 +22,14 @@ from analysis.services.plant_analisys_service import PlantAnalysisService
 
 
 class PlantAnalysisViewSet(viewsets.ViewSet):
+
     """
     API de Análise de Plantas.
 
     Endpoints para análise de imagens de plantas e histórico de análises.
     """
+
+    serializer_class = AnalysisSerializer
 
     def _is_approved_technician(self, user):
         return (
@@ -386,9 +389,19 @@ class PlantAnalysisViewSet(viewsets.ViewSet):
 
     @extend_schema(
         summary="Registrar revisão técnica de análise",
+        description="Permite que um técnico autorizado registre uma revisão técnica de uma análise de planta.",
+        parameters=[
+            OpenApiParameter(
+                name="id",
+                type=OpenApiTypes.INT,
+                location=OpenApiParameter.PATH,
+                required=True,
+                description="ID da análise",
+            ),
+        ],
         request=TechnicalReviewSerializer,
         responses={
-            200: {"description": "Revisão registrada com sucesso."}
+            200: {"description": "Revisão registrada com sucesso."},
         },
     )
     @action(

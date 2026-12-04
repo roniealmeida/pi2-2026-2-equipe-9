@@ -3,7 +3,8 @@ from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import extend_schema, OpenApiParameter
+from drf_spectacular.types import OpenApiTypes
 
 from flora.serializers.flora_species_serializer import (
     FloraSpeciesSerializer,
@@ -90,13 +91,25 @@ class FloraSpeciesViewSet(viewsets.ViewSet):
 
     @extend_schema(
         summary="Aprovar ou rejeitar espécie",
+        description="Permite que um usuário autorizado aprove ou rejeite uma espécie cadastrada na flora.",
+        parameters=[
+            OpenApiParameter(
+                name="id",
+                type=OpenApiTypes.INT,
+                location=OpenApiParameter.PATH,
+                required=True,
+                description="ID da espécie",
+            ),
+        ],
         request=FloraReviewSerializer,
-        responses={200: FloraSpeciesSerializer},
+        responses={
+            200: FloraSpeciesSerializer,
+        },
     )
     @action(
         detail=True,
         methods=["patch"],
-        url_path="review"
+        url_path="review",
     )
     def review(self, request, pk=None):
         serializer = FloraReviewSerializer(data=request.data)

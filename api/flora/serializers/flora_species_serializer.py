@@ -55,7 +55,7 @@ class FloraSpeciesSerializer(serializers.ModelSerializer):
             "submitted_at",
         ]
 
-    def get_image_url(self, obj):
+    def get_image_url(self, obj) -> str | None:
         request = self.context.get("request")
 
         if not obj.image:

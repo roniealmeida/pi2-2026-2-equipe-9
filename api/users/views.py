@@ -413,6 +413,15 @@ class UserViewSet(viewsets.ViewSet):
             "Permite que um administrador ou técnico aprovador "
             "aprove ou rejeite um cadastro pendente."
         ),
+        parameters=[
+            OpenApiParameter(
+                name="id",
+                type=OpenApiTypes.INT,
+                location=OpenApiParameter.PATH,
+                required=True,
+                description="ID do técnico",
+            ),
+        ],
         request=ReviewTechnicianSerializer,
         responses={
             200: OpenApiTypes.OBJECT,
@@ -443,11 +452,20 @@ class UserViewSet(viewsets.ViewSet):
         return Response(result, status=status.HTTP_200_OK)
 
     @extend_schema(
-        summary="Conceder ou Retirar Autoridade de Aprovação",
+        summary="Alterar Autoridade de Aprovação do Técnico",
         description=(
-            "Permite exclusivamente ao administrador conceder "
-            "ou retirar a autoridade de aprovação de um técnico aprovado."
+            "Permite alterar a autorização de um técnico "
+            "para aprovar ou rejeitar outros técnicos."
         ),
+        parameters=[
+            OpenApiParameter(
+                name="id",
+                type=OpenApiTypes.INT,
+                location=OpenApiParameter.PATH,
+                required=True,
+                description="ID do técnico",
+            ),
+        ],
         request=TechnicianApprovalAuthoritySerializer,
         responses={
             200: OpenApiTypes.OBJECT,
@@ -480,3 +498,4 @@ class UserViewSet(viewsets.ViewSet):
         )
 
         return Response(result, status=status.HTTP_200_OK)
+
