@@ -57,12 +57,18 @@ class GeminiService:
 
         except Exception as ex:
 
-            logger.exception("Erro ao realizar análise com Gemini")
+            logger.error(
+                "Falha na análise com Gemini. Tipo: %s",
+                type(ex).__name__
+            )
 
             result = PlantAnalysisResponse(
                 ResultType=4,
-                ResponseContent=response.text if response and response.text else "",
-                ErrorMessage=str(ex),
+                ResponseContent="",
+                ErrorMessage=(
+                    "Não foi possível concluir a análise da imagem. "
+                    "Tente novamente mais tarde."
+                ),
                 AnalysisResults=[]
             )
 

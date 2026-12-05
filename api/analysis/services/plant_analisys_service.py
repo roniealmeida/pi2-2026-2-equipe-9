@@ -1,5 +1,6 @@
 
 import base64
+import logging
 import uuid
 from dataclasses import asdict
 
@@ -21,6 +22,9 @@ from core.ai.openia_service import GPTService
 from core.ai.responses.plant_analysis_response import PlantAnalysisResponse
 
 from users.models.user_model import User
+
+
+logger = logging.getLogger(__name__)
 
 
 class PlantAnalysisService:
@@ -123,17 +127,32 @@ class PlantAnalysisService:
 
                 search_request.save(
                     update_fields=[
-                        "status",
                         "api_status_code",
+                        "status",
                         "result_type",
                         "finished_at"
                     ]
                 )
 
+                is_not_identified = (
+                    result.ResultType == SearchRequest.RESULT_NOT_FOUND
+                )
+
                 error_type = (
                     SearchErrorLog.ERROR_NOT_IDENTIFIED
-                    if result.ResultType == SearchRequest.RESULT_NOT_FOUND
+                    if is_not_identified
                     else SearchErrorLog.ERROR_INTERNAL_ERROR
+                )
+
+                # Preserva a mensagem legítima de planta não identificada.
+                # Para falhas técnicas, utiliza uma mensagem genérica.
+                error_message = (
+                    result.ErrorMessage
+                    if is_not_identified
+                    else (
+                        "Não foi possível concluir a análise da imagem. "
+                        "Tente novamente mais tarde."
+                    )
                 )
 
                 SearchErrorLog.objects.create(
@@ -141,10 +160,8 @@ class PlantAnalysisService:
                     request_date=search_request.request_date,
                     status_code=200,
                     error_type=error_type,
-                    error_description=result.ErrorMessage or "",
-                    error_response=(
-                        result.ResponseContent or ""
-                    )[:5000]
+                    error_description=error_message,
+                    error_response=""
                 )
 
             return {
@@ -154,10 +171,22 @@ class PlantAnalysisService:
                     asdict(item)
                     for item in result.AnalysisResults
                 ] if result.AnalysisResults else [],
-                "error_message": result.ErrorMessage
+                "error_message": (
+                    error_message
+                    if result.ResultType not in [
+                        SearchRequest.RESULT_COMPLETE,
+                        SearchRequest.RESULT_PARTIAL
+                    ]
+                    else result.ErrorMessage
+                )
             }
 
         except Exception as ex:
+
+            logger.error(
+                "Falha interna ao processar análise. Tipo: %s",
+                type(ex).__name__
+            )
 
             # Registra a falha no processamento.
             search_request.status = SearchRequest.STATUS_FAILED
@@ -167,17 +196,12 @@ class PlantAnalysisService:
 
             search_request.save(
                 update_fields=[
-                    "status",
                     "api_status_code",
+                    "status",
                     "result_type",
                     "finished_at"
                 ]
             )
-
-            # Evita acessar atributos de um resultado inexistente.
-            error_response = (
-                getattr(result, "ResponseContent", "") or ""
-            )[:5000]
 
             SearchErrorLog.objects.update_or_create(
                 search_request=search_request,
@@ -185,8 +209,10 @@ class PlantAnalysisService:
                     "request_date": search_request.request_date,
                     "status_code": 500,
                     "error_type": SearchErrorLog.ERROR_INTERNAL_ERROR,
-                    "error_description": str(ex),
-                    "error_response": error_response
+                    "error_description": (
+                        "Falha interna no processamento da análise."
+                    ),
+                    "error_response": ""
                 }
             )
 
@@ -205,7 +231,7 @@ class PlantAnalysisService:
 
         if not image_field:
             return None
-        
+
         image_url = image_field.url
 
         if request is not None:
@@ -355,7 +381,7 @@ class PlantAnalysisService:
                 for result in search_request.results.all()
             ],
 
-                "error": error_data,
+            "error": error_data,
             "technical_review": (
                 {
                     "technician_name": search_request.technical_review.technician.name,

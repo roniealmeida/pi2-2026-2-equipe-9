@@ -1,5 +1,5 @@
+
 import logging
-import json
 import time
 
 logger = logging.getLogger("api_logger")
@@ -10,42 +10,31 @@ class APILoggerMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        start_time = time.time()
+        start_time = time.perf_counter()
 
         # ===== REQUEST LOG =====
-        try:
-            body = ""
-        except Exception:
-            body = "<unreadable>"
+        user = getattr(request, "user", None)
+        authenticated = getattr(user, "is_authenticated", False)
 
-        logger.info(f"""
-REQUEST
-Method: {request.method}
-Path: {request.path}
-Body: {body}
-User: {getattr(request, 'user', None)}
-""")
+        logger.info(
+            "REQUEST | Method: %s | Path: %s | Authenticated: %s",
+            request.method,
+            request.path,
+            authenticated,
+        )
 
-        # Processa request
+        # Processa a requisição
         response = self.get_response(request)
 
         # ===== RESPONSE LOG =====
-        duration = time.time() - start_time
+        duration = time.perf_counter() - start_time
 
-        # tenta logar resposta (cuidado com grandes payloads)
-        try:
-            if hasattr(response, "content"):
-                content = response.content.decode("utf-8")
-            else:
-                content = str(response)
-        except Exception:
-            content = "<unreadable>"
-
-        logger.info(f"""
-RESPONSE
-Status: {response.status_code}
-Duration: {duration:.2f}s
-Response: {content[:1000]}
-""")
+        logger.info(
+            "RESPONSE | Method: %s | Path: %s | Status: %s | Duration: %.2fs",
+            request.method,
+            request.path,
+            response.status_code,
+            duration,
+        )
 
         return response
