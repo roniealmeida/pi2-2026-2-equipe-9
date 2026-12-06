@@ -3,7 +3,7 @@
 **Projeto:** AnalisaAI — Identificação de Plantas Tóxicas  
 **Instituição:** Universidade Federal do Ceará (UFC) — Campus Crateús / IFCE — Campus Crateús  
 **Semestre:** 2026.2  
-**Versão do Documento:** v2.0 (Atualizado em 23/11/2026)
+**Versão do Documento:** v2.1 (Atualizado em 03/12/2026)
 
 **Equipe 9:**
 - Allan Cristtian Soares Fialho — 510136
@@ -29,12 +29,13 @@
 * **Status de Validação:** Estado de um registro de espécie na base de conhecimento, podendo ser `pendente`, `revisado` ou `validado`.
 * **Processamento Assíncrono:** Forma de processamento em que a análise da imagem é executada em segundo plano, sem bloquear a interface, sendo o usuário informado quando o resultado estiver disponível.
 * **Log:** Registro de eventos do sistema, como acessos, envios, erros e ações administrativas, utilizado para identificação de falhas e acompanhamento do uso da plataforma.
+* **Tela de Apresentação (Onboarding):** Interface inicial exibida antes da autenticação ou do uso principal, destinada a apresentar de forma clara o propósito do AnalisaAI (identificação de plantas tóxicas para proteção de animais de criação) e orientar o usuário sobre o funcionamento básico da plataforma.
 
 ---
 
 ## 2. PERFIS DE ACESSO
 
-1. **Cliente (Produtor Rural):** Perfil externo responsável por realizar o cadastro na plataforma, atualizar seus dados cadastrais, capturar e enviar imagens de plantas via câmera ou galeria, consultar o histórico de análises, consultar informações sobre as espécies e gerenciar sua sessão de login.
+1. **Cliente (Produtor Rural):** Perfil externo responsável por visualizar a apresentação inicial da plataforma, realizar o cadastro, atualizar seus dados cadastrais, capturar e enviar imagens de plantas via câmera ou galeria, consultar o histórico de análises, consultar informações sobre as espécies e gerenciar sua sessão de login.
 2. **Técnico Agrícola (Interno):** Perfil interno responsável por contribuir com a base de conhecimento do sistema. Pode enviar imagens de plantas, cadastrar informações sobre espécies (nome popular, nome científico, características, toxicidade, animais afetados), revisar e corrigir identificações realizadas pela inteligência artificial e validar informações antes de sua inclusão na base oficial. Suas contas são criadas exclusivamente pelo Superadministrador.
 3. **Administrador (Interno):** Perfil com privilégios de gestão. É responsável por cadastrar novos administradores pelo painel de controle, listar e buscar clientes cadastrados, bloquear ou desbloquear usuários e monitorar o uso da plataforma através de dashboards de métricas.
 4. **Superadministrador (Super Admin):** Perfil de gestão de nível superior e controle do ecossistema. Possui acesso irrestrito a todas as funcionalidades do sistema e é o único perfil com permissão para cadastrar, editar, conceder privilégios ou revogar acessos de novos Administradores e Técnicos Agrícolas no painel de controle. Também é responsável por gerenciar as informações das espécies, acompanhar os registros (logs) e a utilização do sistema e acessar as configurações administrativas.
@@ -61,13 +62,13 @@
 Para atender ao escopo central do **AnalisaAI** (identificação segura de plantas tóxicas no campo e curadoria confiável da base de conhecimento), os requisitos foram classificados nos seguintes níveis de importância:
 
 * **Importante (Prioridade Alta / Core do Produto):** Requisitos indispensáveis ao fluxo principal de captura/envio de imagem, análise por IA, autenticação segura e validação técnica das espécies.
-* **Complementar (Prioridade Média / Suporte Operacional):** Requisitos de apoio à gestão administrativa, recuperação de acesso, manutenção de perfil e monitoramento operacional.
+* **Complementar (Prioridade Média / Suporte Operacional):** Requisitos de apoio à experiência inicial do usuário, gestão administrativa, recuperação de acesso, manutenção de perfil e monitoramento operacional.
 
 ---
 
 ## 5. REQUISITOS FUNCIONAIS (RFs) E DE CONTRATO
 
-| Código | Requisito Funcional | Classificação | Atores Envolvidos | Regras Relacionadas | RNFs Aplicados | Rota da API (Contract Endpoint) |
+| Código | Requisito Funcional | Classificação | Atores Envolvidos | Regras Relacionadas | RNFs Aplicados | Rota da API / Interface |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **RF001** | Cadastro de Usuários | **Importante** | Cliente, Técnico Agrícola, Administrador, Superadmin | RN01, RN03, RN04, RN05, RN10 | RNF001, RNF012, RNF014 | `POST /api/v1/users/register`<br>`POST /api/v1/superadmin/users` |
 | **RF002** | Login no Sistema | **Importante** | Cliente, Técnico Agrícola, Administrador, Superadmin | RN01, RN05 | RNF001, RNF004, RNF009, RNF011 | `POST /api/v1/auth/login` |
@@ -85,16 +86,17 @@ Para atender ao escopo central do **AnalisaAI** (identificação segura de plant
 | **RF014** | Revisão de Identificações da IA | **Importante** | Técnico Agrícola | RN06, RN07 | RNF001, RNF004, RNF011, RNF013 | `GET /api/v1/technician/analyses`<br>`PUT /api/v1/technician/analyses/{id}/review` |
 | **RF015** | Consulta de Informações sobre Espécies | **Importante** | Cliente, Técnico Agrícola, Superadmin | RN06, RN07 | RNF001, RNF004, RNF005 | `GET /api/v1/species`<br>`GET /api/v1/species/{id}` |
 | **RF016** | Gerenciamento de Espécies e Configurações | Complementar | Superadmin | RN06, RN07 | RNF001, RNF004, RNF011, RNF013 | `PUT /api/v1/species/{id}`<br>`DELETE /api/v1/species/{id}`<br>`GET /api/v1/superadmin/settings`<br>`PUT /api/v1/superadmin/settings` |
+| **RF017** | Exibição de Tela de Apresentação do Sistema | Complementar | Visitante / Cliente | - | RNF001, RNF005 | Rota de Frontend (Tela Inicial / Onboarding — sem endpoint dedicado) |
 
 ---
 
 ## 6. REQUISITOS NÃO FUNCIONAIS (RNFs)
 
-* **RNF001 - Tempo de resposta do sistema (Desempenho) [Complementar]:** O sistema deve apresentar resposta para operações de cadastro, login e carregamento de telas em no máximo 3 segundos, considerando conexão estável com a internet.
+* **RNF001 - Tempo de resposta do sistema (Desempenho) [Complementar]:** O sistema deve apresentar resposta para operações de cadastro, login e carregamento de telas (incluindo a tela de apresentação) em no máximo 3 segundos, considerando conexão estável com a internet.
 * **RNF002 - Tempo de processamento da análise da imagem (Desempenho) [Importante]:** O sistema deve retornar o resultado da identificação da planta em no máximo 10 segundos após o envio da imagem pelo cliente.
 * **RNF003 - Disponibilidade da plataforma (Disponibilidade) [Complementar]:** O sistema deve possuir disponibilidade mínima de 99% ao mês, exceto em períodos de manutenção programada.
 * **RNF004 - Controle de acesso (Segurança) [Importante]:** O sistema deve restringir o acesso às funcionalidades de administração apenas para usuários logados com perfil de Administrador ou Superadministrador. A Área do Técnico deve ser acessível apenas por perfil de Técnico Agrícola ou Superadministrador.
-* **RNF005 - Responsividade da interface (Usabilidade) [Complementar]:** O sistema deve adaptar corretamente sua interface para dispositivos móveis e computadores com largura mínima de 360px.
+* **RNF005 - Responsividade da interface (Usabilidade) [Complementar]:** O sistema deve adaptar corretamente sua interface (incluindo a tela de apresentação) para dispositivos móveis e computadores com largura mínima de 360px.
 * **RNF006 - Compatibilidade de Imagens (Confiabilidade) [Importante]:** O sistema deve permitir apenas o envio de imagens nos formatos JPG e PNG com tamanho máximo de 10 MB e resolução mínima de 300x300px.
 * **RNF007 - Tratamento em caso de falha (Confiabilidade) [Importante]:** Em caso de falha na comunicação com o serviço de inferência da LLM ou indisponibilidade do modelo de IA, o sistema deve exibir mensagem de erro em no máximo 5 segundos.
 * **RNF008 - Suporte a Operação Offline e Sincronização (Confiabilidade / Usabilidade) [Importante]:** O sistema deve suportar funcionamento parcial em modo offline, permitindo capturar fotos no campo sem internet, armazenando em cache local para envio automático posterior sem gerar solicitações duplicadas.
@@ -130,6 +132,7 @@ Para atender ao escopo central do **AnalisaAI** (identificação segura de plant
 | **RF014** | Revisão de Identificações da IA | **Importante** | RN06, RN07 | RNF001, RNF004, RNF011, RNF013 | `GET /api/v1/technician/analyses`<br>`PUT /api/v1/technician/analyses/{id}/review`<br>*(Vincular módulo/arquivo)* | `CT-RF014` *(Vincular suíte/arquivo de teste)* | Em atualização |
 | **RF015** | Consulta de Informações sobre Espécies | **Importante** | RN06, RN07 | RNF001, RNF004, RNF005 | `GET /api/v1/species`<br>`GET /api/v1/species/{id}`<br>*(Vincular módulo/arquivo)* | `CT-RF015` *(Vincular suíte/arquivo de teste)* | Em atualização |
 | **RF016** | Gerenciamento de Espécies e Configurações | Complementar | RN06, RN07 | RNF001, RNF004, RNF011, RNF013 | `PUT /api/v1/species/{id}`, `DELETE /api/v1/species/{id}`, `GET /api/v1/superadmin/settings`, `PUT /api/v1/superadmin/settings` | `CT-RF016` | Planejado / Backlogged |
+| **RF017** | Exibição de Tela de Apresentação do Sistema | Complementar | N/A | RNF001, RNF005 | Tela de Apresentação / Onboarding *(Vincular componente/rota de frontend)* | `CT-RF017` *(Validar exibição do propósito do sistema e responsividade)* | Adicionado (Solicitação do Cliente) |
 
 ---
 
@@ -139,3 +142,4 @@ Para atender ao escopo central do **AnalisaAI** (identificação segura de plant
 | :--- | :--- | :--- | :--- |
 | **v1.0** | — | Equipe 9 | Criação inicial da Matriz de Rastreabilidade e Arquitetura de Requisitos (Glossário, Perfis de Acesso, RNs, RFs, RNFs e mapeamento de rotas de API). |
 | **v2.0** | 23/11/2026 | Equipe 9 | • Inclusão da classificação de importância (**Importante** vs. **Complementar**) para RFs e RNFs com foco no fluxo principal de identificação de plantas tóxicas e validação técnica.<br>• Expansão da Matriz de Rastreabilidade (Seção 7) para contemplar o vínculo entre requisitos, funcionalidades/endpoints implementados, casos de teste (`CT-RFxxx`) e status.<br>• Adição desta seção de registro de alterações para rastreabilidade documental da issue. |
+| **v2.1** | 03/12/2026 | Equipe 9 | • Inclusão do **RF017 (Exibição de Tela de Apresentação do Sistema)** após feedback do cliente solicitando clareza imediata sobre o propósito do aplicativo ao acessá-lo.<br>• Atualização do Glossário (termo *Tela de Apresentação / Onboarding*), Perfis de Acesso (Cliente), vínculos com **RNF001** e **RNF005**, e adição de linha correspondente na Matriz de Rastreabilidade (`CT-RF017`). |

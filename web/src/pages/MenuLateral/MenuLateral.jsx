@@ -1,3 +1,4 @@
+
 import { Link } from "react-router-dom";
 import useAuthStore from "../../stores/authStore";
 import "./MenuLateral.css";
@@ -10,9 +11,14 @@ import iconLogout from "../../assets/images/icon-logout.png";
 
 export default function MenuLateral({ menuAberto, setMenuAberto }) {
   const fechar = () => setMenuAberto(false);
-  const { user } = useAuthStore();
+  const { user, logout } = useAuthStore();
 
-  const userRole = (user?.role || user?.user_type || user?.tipo || "produtor").toLowerCase();
+  const userRole = (
+    user?.role ||
+    user?.user_type ||
+    user?.tipo ||
+    "produtor"
+  ).toLowerCase();
 
   const ehTecnico =
     user?.is_technician === true ||
@@ -22,28 +28,35 @@ export default function MenuLateral({ menuAberto, setMenuAberto }) {
   const isTechnicianOrAdmin =
     ehTecnico || user?.is_admin === true || userRole === "admin";
 
-  // Define a rota inicial de acordo com o perfil do usuário
   const getHomeRoute = () => {
     if (user?.is_admin === true || userRole === "admin") {
       return "/admin";
     }
+
     if (ehTecnico) {
       return "/homeTecnico";
     }
+
     return "/home";
   };
 
   const homeRoute = getHomeRoute();
 
-  // Formata o texto do crachá de perfil para exibição visual
   const getRoleBadgeLabel = () => {
     if (ehTecnico) {
       return "Técnico Agrícola";
     }
+
     if (user?.is_admin === true || userRole === "admin") {
       return "Administrador";
     }
+
     return "Produtor Rural";
+  };
+
+  const sairDaConta = () => {
+    logout();
+    fechar();
   };
 
   return (
@@ -58,6 +71,7 @@ export default function MenuLateral({ menuAberto, setMenuAberto }) {
       >
         <div className="menu-header">
           <img className="menu-logo" src={logo} alt="Logo" />
+
           <img
             className="menu-fechar"
             src={iconMenu}
@@ -66,11 +80,15 @@ export default function MenuLateral({ menuAberto, setMenuAberto }) {
           />
         </div>
 
-        {/* IDENTIFICAÇÃO DA CONTA LOGADA (BADGE DE PERFIL) */}
         {user && (
           <div className="menu-user-badge">
-            <span className="user-badge-name">{user.name || "Usuário"}</span>
-            <span className="user-badge-role">{getRoleBadgeLabel()}</span>
+            <span className="user-badge-name">
+              {user.name || "Usuário"}
+            </span>
+
+            <span className="user-badge-role">
+              {getRoleBadgeLabel()}
+            </span>
           </div>
         )}
 
@@ -84,7 +102,6 @@ export default function MenuLateral({ menuAberto, setMenuAberto }) {
             </Link>
           </li>
 
-          {/* FILA DE TRABALHO: Exibida apenas para Técnicos e Administradores */}
           {isTechnicianOrAdmin && (
             <li className="opcao-item">
               <Link
@@ -99,26 +116,36 @@ export default function MenuLateral({ menuAberto, setMenuAberto }) {
           )}
 
           <li className="opcao-item">
-            <Link to="/editar-perfil" className="link-wrapper" onClick={fechar}>
+            <Link
+              to="/editar-perfil"
+              className="link-wrapper"
+              onClick={fechar}
+            >
               <img className="menu-icon" src={iconEdit} alt="" />
               <span>Editar Perfil</span>
             </Link>
           </li>
 
-          {/* HISTÓRICO para Produtor | PLANTAS SUBMETIDAS para Técnico/Admin */}
           <li className="opcao-item">
             <Link to="/historico" className="link-wrapper" onClick={fechar}>
               <img className="menu-icon" src={iconHistorico} alt="" />
-              <span>{isTechnicianOrAdmin ? "Plantas Submetidas" : "Histórico"}</span>
+              <span>
+                {isTechnicianOrAdmin ? "Plantas Submetidas" : "Histórico"}
+              </span>
             </Link>
           </li>
         </ul>
 
         <div className="menu-rodape">
           <hr className="menu-divisor" />
+
           <ul className="menu-opcoes">
             <li className="opcao-item sair">
-              <Link to="/login" className="link-wrapper link-sair" onClick={fechar}>
+              <Link
+                to="/login"
+                className="link-wrapper link-sair"
+                onClick={sairDaConta}
+              >
                 <img className="menu-icon" src={iconLogout} alt="" />
                 <span>Sair</span>
               </Link>
