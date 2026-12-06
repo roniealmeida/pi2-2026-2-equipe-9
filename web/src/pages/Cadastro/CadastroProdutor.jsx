@@ -11,6 +11,8 @@ const LIMITE_LOCALIDADE = 100;
 const MIN_SENHA = 6;
 const MAX_SENHA = 8;
 
+const LINK_TERMOS_PRODUTOR = "https://drive.google.com/file/d/1DA-t2n-Uqd0TpQQ2MYWyhBY8hEka4csm/view?usp=sharing";
+
 export default function CadastroProdutor() {
   const navigate = useNavigate();
   const { register, loading: storeLoading } = useAuthStore();
@@ -527,9 +529,22 @@ export default function CadastroProdutor() {
               }}
             />
             <span>
-              Li e aceito os <strong>termos de uso</strong> e a política de
-              privacidade (autorizando o compartilhamento das imagens com
-              técnicos agrícolas para validação).
+              Li e aceito os{" "}
+              <a
+                href={LINK_TERMOS_PRODUTOR}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                style={{
+                  color: "#0b6e4f",
+                  fontWeight: "bold",
+                  textDecoration: "underline",
+                }}
+              >
+                termos de uso
+              </a>{" "}
+              e a política de privacidade (autorizando o compartilhamento das
+              imagens com técnicos agrícolas para validação).
             </span>
           </label>
           {(tocados.termos || tentouEnviar) && !aceitouTermos && (

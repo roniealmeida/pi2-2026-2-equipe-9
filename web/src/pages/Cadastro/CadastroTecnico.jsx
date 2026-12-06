@@ -12,6 +12,7 @@ const LIMITE_QUALIFICACAO = 150;
 const LIMITE_REGISTRO = 30;
 const MIN_SENHA = 6;
 const MAX_SENHA = 8;
+const LINK_TERMOS_TECNICO = "https://drive.google.com/file/d/1_sY07D5L1nddlLNlGnMKQFofRsytAyBf/view?usp=sharing";
 
 const cursosDisponiveis = [
   "Técnico em Agropecuária",
@@ -714,9 +715,22 @@ export default function CadastroTecnico() {
               }}
             />
             <span>
-              Li e aceito os <strong>termos de uso</strong> e a política de
-              privacidade (atuando como colaborador técnico na validação de
-              diagnósticos da plataforma).
+              Li e aceito os{" "}
+              <a
+                href={LINK_TERMOS_TECNICO}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                style={{
+                  color: "#0b6e4f",
+                  fontWeight: "bold",
+                  textDecoration: "underline",
+                }}
+              >
+                termos de uso
+              </a>{" "}
+              e a política de privacidade (autorizando o compartilhamento das
+              imagens com técnicos agrícolas para validação).
             </span>
           </label>
           {(tocados.termos || tentouEnviar) && !aceitouTermos && (
