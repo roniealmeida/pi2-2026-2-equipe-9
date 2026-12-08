@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { FaEye, FaEyeSlash } from "react-icons/fa";
+import { FaEye, FaEyeSlash, FaFileUpload, FaCheckCircle, FaTrash } from "react-icons/fa";
 import useAuthStore from "../../stores/authStore";
+import api from "../../api/api";
 import logo from "../../assets/images/Logo-AnalisaAI.png";
 import "./Cadastrar.css";
 
@@ -12,6 +13,9 @@ const LIMITE_QUALIFICACAO = 150;
 const LIMITE_REGISTRO = 30;
 const MIN_SENHA = 6;
 const MAX_SENHA = 8;
+const TAMANHO_MAX_DOC_MB = 5;
+const TAMANHO_MAX_DOC_BYTES = TAMANHO_MAX_DOC_MB * 1024 * 1024;
+const FORMATOS_DOC_PERMITIDOS = ["application/pdf", "image/jpeg", "image/jpg", "image/png"];
 const LINK_TERMOS_TECNICO = "https://drive.google.com/file/d/1_sY07D5L1nddlLNlGnMKQFofRsytAyBf/view?usp=sharing";
 
 const cursosDisponiveis = [
@@ -44,6 +48,7 @@ const especialidadesDisponiveis = [
 export default function CadastroTecnico() {
   const navigate = useNavigate();
   const { register, loading: storeLoading } = useAuthStore();
+  const docInputRef = useRef(null);
 
   const [nome, setNome] = useState("");
   const [telefone, setTelefone] = useState("");
@@ -58,6 +63,9 @@ export default function CadastroTecnico() {
   const [registroProfissional, setRegistroProfissional] = useState("");
   const [especialidade, setEspecialidade] = useState("");
   const [outraEspecialidade, setOutraEspecialidade] = useState("");
+
+  const [documento, setDocumento] = useState(null);
+  const [erroDocumentoArquivo, setErroDocumentoArquivo] = useState("");
 
   const [senha, setSenha] = useState("");
   const [confirmarSenha, setConfirmarSenha] = useState("");
@@ -79,6 +87,7 @@ export default function CadastroTecnico() {
     especialidade: false,
     outraEspecialidade: false,
     qualificacao: false,
+    documento: false,
     senha: false,
     confirmarSenha: false,
     termos: false,
@@ -103,6 +112,12 @@ export default function CadastroTecnico() {
       .toUpperCase()
       .replace(/[^A-Z0-9\-\/\s]/g, "")
       .slice(0, LIMITE_REGISTRO);
+  };
+
+  const formatarTamanhoArquivo = (bytes) => {
+    if (!bytes) return "";
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
   };
 
   const digitosTelefone = telefone.replace(/\D/g, "");
@@ -164,6 +179,13 @@ export default function CadastroTecnico() {
       ? "Descreva sua formação ou qualificação profissional."
       : "";
 
+  const erroDocumento = (() => {
+    if (!tipoTecnico) return "";
+    if (erroDocumentoArquivo) return erroDocumentoArquivo;
+    if (!documento) return "O envio do documento comprobatório é obrigatório.";
+    return "";
+  })();
+
   const erroSenha = (() => {
     if (!senha) return "A senha é obrigatória.";
     if (senha.length < MIN_SENHA) {
@@ -194,6 +216,45 @@ export default function CadastroTecnico() {
     if (erroGeral) setErroGeral("");
   };
 
+  const aoSelecionarDocumento = (e) => {
+    const arquivo = e.target.files?.[0];
+    marcarTocado("documento");
+    limparErroGeral();
+
+    if (!arquivo) {
+      return;
+    }
+
+    const extensaoValida = /\.(pdf|jpg|jpeg|png)$/i.test(arquivo.name);
+    const mimeValido = FORMATOS_DOC_PERMITIDOS.includes(arquivo.type);
+
+    if (!mimeValido && !extensaoValida) {
+      setDocumento(null);
+      setErroDocumentoArquivo("Formato inválido. Envie um arquivo PDF, JPG, JPEG ou PNG.");
+      e.target.value = "";
+      return;
+    }
+
+    if (arquivo.size > TAMANHO_MAX_DOC_BYTES) {
+      setDocumento(null);
+      setErroDocumentoArquivo(`O arquivo excede o tamanho máximo permitido de ${TAMANHO_MAX_DOC_MB} MB.`);
+      e.target.value = "";
+      return;
+    }
+
+    setErroDocumentoArquivo("");
+    setDocumento(arquivo);
+  };
+
+  const removerDocumento = () => {
+    setDocumento(null);
+    setErroDocumentoArquivo("");
+    marcarTocado("documento");
+    if (docInputRef.current) {
+      docInputRef.current.value = "";
+    }
+  };
+
   const finalizar = async (e) => {
     e.preventDefault();
     setErroGeral("");
@@ -208,6 +269,7 @@ export default function CadastroTecnico() {
       especialidade: true,
       outraEspecialidade: true,
       qualificacao: true,
+      documento: true,
       senha: true,
       confirmarSenha: true,
       termos: true,
@@ -223,6 +285,7 @@ export default function CadastroTecnico() {
       erroEspecialidade ||
       erroOutraEspecialidade ||
       erroQualificacao ||
+      erroDocumento ||
       erroSenha ||
       erroConfirmarSenha;
 
@@ -239,24 +302,44 @@ export default function CadastroTecnico() {
     setCarregandoLocal(true);
 
     try {
-      await register({
-        name: nome.trim(),
-        phone: digitosTelefone,
-        password: senha,
-        confirm_password: confirmarSenha,
-        accept_terms: aceitouTermos,
+      const formData = new FormData();
+      formData.append("name", nome.trim());
+      formData.append("phone", digitosTelefone);
+      formData.append("password", senha);
+      formData.append("confirm_password", confirmarSenha);
+      formData.append("accept_terms", String(aceitouTermos));
 
-        role: "tecnico",
-        technician_type: tipoTecnico,
-        is_professor: tipoTecnico === "profissional" && isProfessor,
+      formData.append("role", "tecnico");
+      formData.append("technician_type", tipoTecnico);
+      formData.append(
+        "is_professor",
+        String(tipoTecnico === "profissional" && isProfessor)
+      );
 
-        institution: instituicao.trim(),
-        course: tipoTecnico === "estudante" ? cursoFinal : "",
-        qualification_description: qualificacao.trim(),
+      if (instituicao.trim()) {
+        formData.append("institution", instituicao.trim());
+      }
+      if (tipoTecnico === "estudante" && cursoFinal) {
+        formData.append("course", cursoFinal);
+      }
+      if (qualificacao.trim()) {
+        formData.append("qualification_description", qualificacao.trim());
+      }
+      if (registroProfissional.trim()) {
+        formData.append("professional_register", registroProfissional.trim());
+      }
+      if (tipoTecnico === "profissional" && especialidadeFinal) {
+        formData.append("specialty", especialidadeFinal);
+      }
 
-        professional_register: registroProfissional.trim(),
-        specialty: tipoTecnico === "profissional" ? especialidadeFinal : "",
-      });
+      // Campo obrigatório exigido pelo backend (POST /api/users/ multipart/form-data)
+      formData.append("document", documento);
+
+      if (typeof register === "function") {
+        await register(formData);
+      } else {
+        await api.post("users/", formData);
+      }
 
       navigate("/");
     } catch (err) {
@@ -276,6 +359,7 @@ export default function CadastroTecnico() {
         exibirErroGeral("Este telefone já está cadastrado no sistema.");
       } else if (dadosErro && typeof dadosErro === "object") {
         const primeiraMensagem =
+          dadosErro.document?.[0] ||
           dadosErro.message ||
           dadosErro.detail ||
           Object.values(dadosErro).flat()[0];
@@ -612,6 +696,140 @@ export default function CadastroTecnico() {
               />
             </div>
           </>
+        )}
+
+        {/* ==================== DOCUMENTO COMPROBATÓRIO (OBRIGATÓRIO) ==================== */}
+        {tipoTecnico && (
+          <div className="campo">
+            <label htmlFor="tec-documento">Documento Comprobatório *</label>
+            <small
+              style={{
+                display: "block",
+                marginBottom: "8px",
+                color: "#d1fae5",
+                fontSize: "12.5px",
+                lineHeight: "1.4",
+              }}
+            >
+              {tipoTecnico === "estudante"
+                ? "Anexe seu comprovante de matrícula ou declaração escolar atualizada (PDF, JPG, JPEG ou PNG — máx. 5 MB)."
+                : isProfessor
+                ? "Anexe seu diploma, carteira de registro profissional ou declaração de vínculo docente (PDF, JPG, JPEG ou PNG — máx. 5 MB)."
+                : "Anexe seu diploma, certificado técnico ou carteira do conselho profissional (PDF, JPG, JPEG ou PNG — máx. 5 MB)."}
+            </small>
+
+            <input
+              ref={docInputRef}
+              id="tec-documento"
+              type="file"
+              accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+              style={{ display: "none" }}
+              onChange={aoSelecionarDocumento}
+            />
+
+            {!documento ? (
+              <label
+                htmlFor="tec-documento"
+                className={(tocados.documento || tentouEnviar) && erroDocumento ? "input-invalido" : ""}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "10px",
+                  padding: "14px 16px",
+                  borderRadius: "10px",
+                  border:
+                    (tocados.documento || tentouEnviar) && erroDocumento
+                      ? "1.5px dashed #ff6b6b"
+                      : "1.5px dashed #10b981",
+                  backgroundColor: "rgba(255, 255, 255, 0.08)",
+                  color: "#ffffff",
+                  cursor: "pointer",
+                  fontWeight: "600",
+                  fontSize: "14px",
+                  textAlign: "center",
+                }}
+              >
+                <FaFileUpload size={18} />
+                <span>Selecionar documento (PDF, JPG, JPEG ou PNG)</span>
+              </label>
+            ) : (
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "10px",
+                  padding: "12px 14px",
+                  borderRadius: "10px",
+                  border: "1.5px solid #10b981",
+                  backgroundColor: "rgba(16, 185, 129, 0.16)",
+                  color: "#ffffff",
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: "10px", overflow: "hidden" }}>
+                  <FaCheckCircle size={18} color="#34d399" style={{ flexShrink: 0 }} />
+                  <div style={{ overflow: "hidden" }}>
+                    <div
+                      style={{
+                        fontSize: "13.5px",
+                        fontWeight: "600",
+                        whiteSpace: "nowrap",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                      }}
+                    >
+                      {documento.name}
+                    </div>
+                    <div style={{ fontSize: "11.5px", color: "#a7f3d0" }}>
+                      {formatarTamanhoArquivo(documento.size)} • Pronto para envio
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 0 }}>
+                  <label
+                    htmlFor="tec-documento"
+                    style={{
+                      cursor: "pointer",
+                      fontSize: "12px",
+                      fontWeight: "600",
+                      padding: "6px 10px",
+                      borderRadius: "6px",
+                      backgroundColor: "rgba(255,255,255,0.15)",
+                      color: "#fff",
+                      margin: 0,
+                    }}
+                  >
+                    Trocar
+                  </label>
+                  <button
+                    type="button"
+                    onClick={removerDocumento}
+                    title="Remover arquivo"
+                    style={{
+                      background: "rgba(239, 68, 68, 0.25)",
+                      border: "1px solid rgba(239, 68, 68, 0.5)",
+                      color: "#fca5a5",
+                      borderRadius: "6px",
+                      padding: "6px 8px",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                    }}
+                  >
+                    <FaTrash size={13} />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {(tocados.documento || tentouEnviar) && erroDocumento && (
+              <span className="texto-erro-campo" style={{ marginTop: "6px" }}>
+                {erroDocumento}
+              </span>
+            )}
+          </div>
         )}
 
         <h4>Segurança</h4>

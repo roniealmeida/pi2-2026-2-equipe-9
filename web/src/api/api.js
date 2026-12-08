@@ -1,15 +1,20 @@
-
 import axios from "axios";
 import useAuthStore from "../stores/authStore";
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || "/api",
-  headers: {
-    "Content-Type": "application/json",
-  },
 });
 
 api.interceptors.request.use((config) => {
+  // Se for FormData (upload de arquivo), remove o Content-Type para o navegador definir o boundary automaticamente
+  if (typeof FormData !== "undefined" && config.data instanceof FormData) {
+    if (config.headers?.delete) {
+      config.headers.delete("Content-Type");
+    } else if (config.headers) {
+      delete config.headers["Content-Type"];
+    }
+  }
+
   const url = config.url?.replace(/^\/+/, "").split("?")[0];
   const metodo = config.method?.toLowerCase();
 

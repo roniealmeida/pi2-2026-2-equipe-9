@@ -2,7 +2,7 @@ import { create } from "zustand";
 import api from "../api/api";
 
 const formatPhoneE164 = (phone) => {
-  const digits = phone.replace(/\D/g, "");
+  const digits = String(phone || "").replace(/\D/g, "");
   return digits.startsWith("55") ? `+${digits}` : `+55${digits}`;
 };
 
@@ -14,7 +14,10 @@ const normalizarPapel = (userData) => {
     ""
   ).toLowerCase();
 
-  if (userData?.is_admin === true || ["admin", "administrator", "administrador"].includes(rawRole)) {
+  if (
+    userData?.is_admin === true ||
+    ["admin", "administrator", "administrador"].includes(rawRole)
+  ) {
     return "admin";
   }
 
@@ -38,124 +41,134 @@ const useAuthStore = create((set) => ({
   loading: false,
   error: null,
 
+  login: async (telefoneOuIdentificador, password) => {
+    set({ loading: true, error: null });
 
+    try {
+      const entrada = telefoneOuIdentificador.trim();
+      const somenteNumeros = entrada.replace(/\D/g, "");
 
-login: async (telefoneOuIdentificador, password) => {
-  set({ loading: true, error: null });
+      const ehTelefone =
+        (somenteNumeros.length >= 10 && somenteNumeros.length <= 11) ||
+        (somenteNumeros.startsWith("55") &&
+          (somenteNumeros.length === 12 || somenteNumeros.length === 13));
 
-  try {
-    const entrada = telefoneOuIdentificador.trim();
-    const somenteNumeros = entrada.replace(/\D/g, "");
+      const dadosLogin = ehTelefone
+        ? {
+            phone: formatPhoneE164(entrada),
+            password,
+          }
+        : {
+            login_identifier: entrada.toLowerCase(),
+            password,
+          };
 
-    const ehTelefone =
-  (somenteNumeros.length >= 10 && somenteNumeros.length <= 11) ||
-  (somenteNumeros.startsWith("55") &&
-    (somenteNumeros.length === 12 || somenteNumeros.length === 13));
+      const response = await api.post("users/login/", dadosLogin);
 
-    const dadosLogin = ehTelefone
-      ? {
-          phone: formatPhoneE164(entrada),
-          password,
-        }
-      : {
-          login_identifier: entrada.toLowerCase(),
-          password,
-        };
+      const data = response.data;
+      const userData = data.user || data;
+      const tokenRecebido = data.token || data.access;
 
-    const response = await api.post("users/login/", dadosLogin);
+      const papelNormalizado = normalizarPapel(userData);
 
-    const data = response.data;
-    const userData = data.user || data;
-    const tokenRecebido = data.token || data.access;
+      const usuario = {
+        ...userData,
+        role: papelNormalizado,
+        is_admin: userData.is_admin === true || papelNormalizado === "admin",
+        is_technician:
+          userData.is_technician === true || papelNormalizado === "tecnico",
+      };
 
-    const papelNormalizado = normalizarPapel(userData);
+      if (tokenRecebido) {
+        localStorage.setItem("token", tokenRecebido);
+      }
 
-    const usuario = {
-      ...userData,
-      role: papelNormalizado,
-      is_admin: userData.is_admin === true || papelNormalizado === "admin",
-      is_technician:
-        userData.is_technician === true || papelNormalizado === "tecnico",
-    };
+      localStorage.setItem("user", JSON.stringify(usuario));
 
-    if (tokenRecebido) {
-      localStorage.setItem("token", tokenRecebido);
+      set({
+        user: usuario,
+        token: tokenRecebido,
+        isAuthenticated: Boolean(tokenRecebido),
+        loading: false,
+        error: null,
+      });
+
+      return usuario;
+    } catch (error) {
+      const msg =
+        error?.response?.data?.message ||
+        error?.response?.data?.detail ||
+        "Erro ao realizar login.";
+
+      set({ loading: false, error: msg });
+      throw error;
     }
-
-    localStorage.setItem("user", JSON.stringify(usuario));
-
-    set({
-      user: usuario,
-      token: tokenRecebido,
-      isAuthenticated: Boolean(tokenRecebido),
-      loading: false,
-      error: null,
-    });
-
-    return usuario;
-  } catch (error) {
-    const msg =
-      error?.response?.data?.message ||
-      error?.response?.data?.detail ||
-      "Erro ao realizar login.";
-
-    set({ loading: false, error: msg });
-    throw error;
-  }
-},
-
+  },
 
   register: async (payload) => {
-  set({ loading: true, error: null });
+    set({ loading: true, error: null });
 
-  try {
-    const formattedPayload = {
-      ...payload,
-      phone: formatPhoneE164(payload.phone),
-      role: normalizarPapel(payload),
-    };
+    try {
+      const ehFormData =
+        typeof FormData !== "undefined" && payload instanceof FormData;
 
-    const response = await api.post("users/", formattedPayload);
-    const data = response.data;
+      let corpoRequisicao;
 
-    const userData = data.user || data;
-    const tokenRecebido = data.token || data.access;
+      if (ehFormData) {
+        const telefoneBruto = payload.get("phone") || "";
+        const roleBruto = payload.get("role") || "tecnico";
+        payload.set("phone", formatPhoneE164(telefoneBruto));
+        payload.set("role", normalizarPapel({ role: roleBruto }));
+        corpoRequisicao = payload;
+      } else {
+        corpoRequisicao = {
+          ...payload,
+          phone: formatPhoneE164(payload.phone),
+          role: normalizarPapel(payload),
+        };
+      }
 
-    const papelNormalizado = normalizarPapel(userData);
+      const response = await api.post("users/", corpoRequisicao);
+      const data = response.data;
 
-    const usuario = {
-      ...userData,
-      role: papelNormalizado,
-      is_admin: userData.is_admin === true || papelNormalizado === "admin",
-      is_technician:
-        userData.is_technician === true || papelNormalizado === "tecnico",
-    };
+      const userData = data.user || data;
+      const tokenRecebido = data.token || data.access;
 
-    if (tokenRecebido) {
-      localStorage.setItem("token", tokenRecebido);
+      const papelNormalizado = normalizarPapel(userData);
+
+      const usuario = {
+        ...userData,
+        role: papelNormalizado,
+        is_admin: userData.is_admin === true || papelNormalizado === "admin",
+        is_technician:
+          userData.is_technician === true || papelNormalizado === "tecnico",
+      };
+
+      if (tokenRecebido) {
+        localStorage.setItem("token", tokenRecebido);
+      }
+
+      localStorage.setItem("user", JSON.stringify(usuario));
+
+      set({
+        user: usuario,
+        token: tokenRecebido,
+        isAuthenticated: Boolean(tokenRecebido),
+        loading: false,
+        error: null,
+      });
+
+      return usuario;
+    } catch (error) {
+      const msg =
+        error?.response?.data?.message ||
+        error?.response?.data?.detail ||
+        "Erro ao realizar cadastro.";
+
+      set({ loading: false, error: msg });
+      throw error;
     }
-
-    localStorage.setItem("user", JSON.stringify(usuario));
-
-    set({
-      user: usuario,
-      token: tokenRecebido,
-      isAuthenticated: Boolean(tokenRecebido),
-      loading: false,
-      error: null,
-    });
-
-    return usuario;
-  } catch (error) {
-    const msg =
-      error?.response?.data?.message ||
-      error?.response?.data?.detail ||
-      "Erro ao realizar cadastro.";
-
-    set({ loading: false, error: msg });
-    throw error;
-  }
-},
+  },
 
   setUser: (user) => {
     if (user) {
@@ -164,7 +177,8 @@ login: async (telefoneOuIdentificador, password) => {
         ...user,
         role: papelNormalizado,
         is_admin: user.is_admin === true || papelNormalizado === "admin",
-        is_technician: user.is_technician === true || papelNormalizado === "tecnico",
+        is_technician:
+          user.is_technician === true || papelNormalizado === "tecnico",
       };
       localStorage.setItem("user", JSON.stringify(usuarioAtualizado));
       set({ user: usuarioAtualizado });
