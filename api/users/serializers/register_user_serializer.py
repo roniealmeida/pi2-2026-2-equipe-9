@@ -1,4 +1,6 @@
 
+from pathlib import Path
+
 from phonenumber_field.serializerfields import PhoneNumberField
 from rest_framework import serializers
 
@@ -78,6 +80,12 @@ class RegisterUserSerializer(serializers.Serializer):
         allow_blank=True
     )
 
+    document = serializers.FileField(
+        required=False,
+        allow_null=True,
+        write_only=True
+    )
+
     farm = RegisterFarmSerializer(
         required=False,
         allow_null=True
@@ -102,6 +110,51 @@ class RegisterUserSerializer(serializers.Serializer):
 
             technician_type = data.get("technician_type")
             is_professor = data.get("is_professor", False)
+
+            # Documento comprobatório obrigatório
+            document = data.get("document")
+
+            if not document:
+                raise serializers.ValidationError({
+                    "document": (
+                        "O envio do documento comprobatório é obrigatório."
+                    )
+                })
+
+            # Limite de 5 MB
+            if document.size > 5 * 1024 * 1024:
+                raise serializers.ValidationError({
+                    "document": "O documento deve ter no máximo 5 MB."
+                })
+
+            # Formatos permitidos e suas assinaturas
+            extension = Path(document.name).suffix.lower()
+
+            signatures = {
+                ".pdf": b"%PDF-",
+                ".jpg": b"\xff\xd8\xff",
+                ".jpeg": b"\xff\xd8\xff",
+                ".png": b"\x89PNG\r\n\x1a\n"
+            }
+
+            if extension not in signatures:
+                raise serializers.ValidationError({
+                    "document": (
+                        "Formato inválido. Envie PDF, JPG, JPEG ou PNG."
+                    )
+                })
+
+            # Verifica a assinatura inicial do arquivo
+            file_signature = document.read(8)
+            document.seek(0)
+
+            if not file_signature.startswith(signatures[extension]):
+                raise serializers.ValidationError({
+                    "document": (
+                        "O conteúdo do arquivo não corresponde "
+                        "ao formato informado."
+                    )
+                })
 
             if not technician_type:
                 raise serializers.ValidationError({
@@ -177,7 +230,7 @@ class RegisterUserSerializer(serializers.Serializer):
             password=data["password"],
             role=data["role"],
             farm=farm_dto,
-            terms_accepted=self.validated_data["accept_terms"],
+            terms_accepted=data["accept_terms"],
             professional_register=(
                 data.get("professional_register") or None
             ),
@@ -188,5 +241,6 @@ class RegisterUserSerializer(serializers.Serializer):
             course=data.get("course") or None,
             qualification_description=(
                 data.get("qualification_description") or None
-            )
+            ),
+            document=data.get("document")
         )

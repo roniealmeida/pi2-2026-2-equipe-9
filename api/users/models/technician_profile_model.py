@@ -1,6 +1,8 @@
 
 from django.db import models
 
+from users.storage import PrivateDocumentStorage
+
 
 class TechnicianType(models.TextChoices):
     STUDENT = "estudante", "Estudante"
@@ -17,6 +19,13 @@ class TechnicianProfile(models.Model):
     technician_type = models.CharField(
         max_length=20,
         choices=TechnicianType.choices
+    )
+
+    document = models.FileField(
+        storage=PrivateDocumentStorage(),
+        upload_to="technician_documents/",
+        blank=True,
+        default=""
     )
 
     is_professor = models.BooleanField(default=False)

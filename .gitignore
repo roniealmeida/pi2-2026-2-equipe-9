@@ -185,3 +185,5 @@ sketch
 test.sqlite3
 .env.*
 !.env.example
+# Documentos comprobatórios privados
+private_media/

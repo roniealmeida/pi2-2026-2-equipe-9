@@ -65,7 +65,9 @@ class UserService:
             "approval_status": user.approval_status,
             "can_approve_technicians": user.can_approve_technicians,
             "farm": UserService._farm_data(farm),
-            "technician_profile": UserService._technician_profile_data(profile, user)
+            "technician_profile": UserService._technician_profile_data(
+                profile, user
+            )
         }
 
     @staticmethod
@@ -87,6 +89,11 @@ class UserService:
             ).exists():
                 raise ParseError("Registro profissional já cadastrado")
 
+            if not dto.document:
+                raise ParseError(
+                    "O documento comprobatório é obrigatório para técnicos."
+                )
+
         approval_status = (
             TechnicianApprovalStatus.PENDING
             if dto.role == UserRole.TECHNICIAN
@@ -98,7 +105,9 @@ class UserService:
             phone=dto.phone,
             password_hash=make_password(dto.password),
             terms_accepted=dto.terms_accepted,
-            terms_accepted_at=datetime.now(UTC) if dto.terms_accepted else None,
+            terms_accepted_at=(
+                datetime.now(UTC) if dto.terms_accepted else None
+            ),
             is_admin=False,
             role=dto.role,
             professional_register=(
@@ -120,6 +129,7 @@ class UserService:
             TechnicianProfile.objects.create(
                 user=user,
                 technician_type=dto.technician_type,
+                document=dto.document,
                 is_professor=dto.is_professor,
                 institution=dto.institution or "",
                 course=dto.course or "",
@@ -210,6 +220,7 @@ class UserService:
             "token": token,
             "user": UserService._user_data(user, farm)
         }
+
     @staticmethod
     @transaction.atomic
     def create_admin(dto):
@@ -259,9 +270,7 @@ class UserService:
         ).first()
 
         if not requester:
-            raise ParseError(
-                "Usuário solicitante não encontrado"
-            )
+            raise ParseError("Usuário solicitante não encontrado")
 
         if not requester.is_admin or requester.status != UserStatus.ACTIVE:
             raise ParseError(
@@ -289,9 +298,7 @@ class UserService:
         ).first()
 
         if not requester:
-            raise ParseError(
-                "Usuário solicitante não encontrado"
-            )
+            raise ParseError("Usuário solicitante não encontrado")
 
         if not requester.is_admin or requester.status != UserStatus.ACTIVE:
             raise ParseError(
@@ -341,9 +348,7 @@ class UserService:
         ).first()
 
         if not requester:
-            raise ParseError(
-                "Usuário solicitante não encontrado"
-            )
+            raise ParseError("Usuário solicitante não encontrado")
 
         if not requester.is_admin or requester.status != UserStatus.ACTIVE:
             raise ParseError(
@@ -453,6 +458,16 @@ class UserService:
         result = []
 
         for technician in technicians:
+            profile = getattr(technician, "technician_profile", None)
+
+            profile_data = UserService._technician_profile_data(
+                profile,
+                technician
+            )
+
+            if profile_data is not None:
+                profile_data["has_document"] = bool(profile.document)
+
             result.append({
                 "id": technician.id,
                 "name": technician.name,
@@ -462,10 +477,7 @@ class UserService:
                 "status": technician.status,
                 "approval_status": technician.approval_status,
                 "can_approve_technicians": technician.can_approve_technicians,
-                "technician_profile": UserService._technician_profile_data(
-                    getattr(technician, "technician_profile", None),
-                    technician
-                )
+                "technician_profile": profile_data
             })
 
         return result

@@ -1,8 +1,14 @@
 
 import logging
+import mimetypes
+import os
+
+from django.http import FileResponse
 
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import NotFound, PermissionDenied
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
@@ -11,6 +17,9 @@ from drf_spectacular.utils import (
     OpenApiParameter,
     OpenApiTypes,
 )
+
+from users.models.technician_profile_model import TechnicianProfile
+from users.models.user_model import UserRole
 
 from users.serializers.change_status_serializer import ChangeStatusSerializer
 from users.serializers.login_serializer import LoginSerializer
@@ -37,6 +46,12 @@ class UserViewSet(viewsets.ViewSet):
 
     Endpoints para autenticação e gerenciamento de usuários.
     """
+
+    parser_classes = [
+        JSONParser,
+        MultiPartParser,
+        FormParser,
+    ]
 
     def get_permissions(self):
         if self.action in ["login", "create"]:
@@ -499,3 +514,82 @@ class UserViewSet(viewsets.ViewSet):
 
         return Response(result, status=status.HTTP_200_OK)
 
+    @extend_schema(
+        summary="Baixar Documento Comprobatório do Técnico",
+        description=(
+            "Disponibiliza o documento enviado durante o cadastro "
+            "do técnico. Acesso permitido somente a administradores "
+            "ativos e técnicos aprovados com autoridade de aprovação."
+        ),
+        parameters=[
+            OpenApiParameter(
+                name="id",
+                type=OpenApiTypes.INT,
+                location=OpenApiParameter.PATH,
+                required=True,
+                description="ID do técnico.",
+            ),
+        ],
+        responses={
+            200: OpenApiTypes.BINARY,
+            403: {"description": "Acesso negado."},
+            404: {"description": "Técnico ou documento não encontrado."},
+        },
+    )
+    @action(
+        detail=True,
+        methods=["get"],
+        url_path="document",
+    )
+    def download_technician_document(self, request, pk=None):
+
+        if not UserService._can_approve_technicians(request.user):
+            logger.warning(
+                "[HTTP 403 Forbidden] Usuário sem autorização "
+                "tentou acessar documento comprobatório."
+            )
+            raise PermissionDenied(
+                "Você não tem permissão para acessar este documento."
+            )
+
+        profile = TechnicianProfile.objects.filter(
+            user_id=pk,
+            user__role=UserRole.TECHNICIAN,
+        ).first()
+
+        if not profile:
+            raise NotFound("Técnico não encontrado.")
+
+        if not profile.document:
+            raise NotFound(
+                "Este técnico não possui documento comprobatório."
+            )
+
+        filename = os.path.basename(
+            profile.document.name.replace("\\", "/")
+        )
+
+        try:
+            file_handle = profile.document.open("rb")
+        except (FileNotFoundError, OSError, ValueError):
+            raise NotFound(
+                "O arquivo do documento não foi encontrado."
+            )
+
+        content_type = (
+            mimetypes.guess_type(filename)[0]
+            or "application/octet-stream"
+        )
+
+        logger.info(
+            "[HTTP 200 OK] Documento comprobatório do técnico ID %s "
+            "disponibilizado para usuário autorizado.",
+            pk,
+        )
+
+        return FileResponse(
+            file_handle,
+            as_attachment=True,
+            filename=filename,
+            content_type=content_type,
+        )
