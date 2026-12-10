@@ -1,12 +1,15 @@
 
 from django.db import transaction
 from django.utils import timezone
+from django.db.models import Q
 
 from rest_framework.exceptions import (
     PermissionDenied,
     ParseError,
     NotFound,
+    ValidationError,
 )
+
 
 from flora.models import FloraSpecies, SpeciesStatus
 from users.models.user_model import (
@@ -58,11 +61,39 @@ class FloraService:
                 "Somente técnicos ativos e aprovados podem cadastrar espécies."
             )
 
+        scientific_name = (
+            validated_data.get("scientific_name") or ""
+        ).strip()
+
+        popular_name = (
+            validated_data.get("popular_name") or ""
+        ).strip()
+        if not scientific_name and not popular_name:
+            raise ValidationError(
+                "Informe pelo menos o nome científico ou o nome popular."
+            )
+
+        filtros = Q()
+
+        if scientific_name:
+            filtros |= Q(scientific_name__iexact=scientific_name)
+
+        if popular_name:
+            filtros |= Q(popular_name__iexact=popular_name)
+
+        if filtros and FloraSpecies.objects.filter(filtros).exists():
+            raise ValidationError(
+                "Já existe uma espécie cadastrada com esse nome científico ou popular."
+            )
+
+        validated_data["scientific_name"] = scientific_name
+        validated_data["popular_name"] = popular_name
+
         species = FloraSpecies.objects.create(
             submitted_by=user,
             status=SpeciesStatus.PENDING,
             **validated_data
-        )
+         )
 
         return species
 
@@ -138,7 +169,7 @@ class FloraService:
         if species.submitted_by_id == requester.id:
             raise PermissionDenied(
                 "Você não pode aprovar ou rejeitar uma espécie cadastrada por você."
-    )
+        )
 
         species.status = status
         species.reviewed_by = requester

@@ -40,6 +40,7 @@ class FloraSpeciesSerializer(serializers.ModelSerializer):
             "id",
             "scientific_name",
             "popular_name",
+            "is_definitive",
             "symptoms",
             "image",
             "image_url",
@@ -68,25 +69,19 @@ class FloraSpeciesSerializer(serializers.ModelSerializer):
 
         return url
 
-    def validate_scientific_name(self, value):
-        value = value.strip()
+    def validate(self, attrs):
+        scientific_name = (attrs.get("scientific_name") or "").strip()
+        popular_name = (attrs.get("popular_name") or "").strip()
 
-        if not value:
+        if not scientific_name and not popular_name:
             raise serializers.ValidationError(
-                "Informe o nome científico."
+                "Informe pelo menos o nome científico ou o nome popular."
             )
 
-        return value
+        attrs["scientific_name"] = scientific_name
+        attrs["popular_name"] = popular_name
 
-    def validate_popular_name(self, value):
-        value = value.strip()
-
-        if not value:
-            raise serializers.ValidationError(
-                "Informe o nome popular."
-            )
-
-        return value
+        return attrs
 
     def validate_image(self, value):
         if not value.startswith("data:image/"):

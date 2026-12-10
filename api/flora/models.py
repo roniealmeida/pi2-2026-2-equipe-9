@@ -14,11 +14,17 @@ class FloraSpecies(models.Model):
     id = models.BigAutoField(primary_key=True)
 
     scientific_name = models.CharField(
-        max_length=150
+        max_length=150,
+        blank=True
     )
 
     popular_name = models.CharField(
-        max_length=150
+        max_length=150,
+        blank=True
+    )
+
+    is_definitive = models.BooleanField(
+    default=True
     )
 
     symptoms = models.TextField(
