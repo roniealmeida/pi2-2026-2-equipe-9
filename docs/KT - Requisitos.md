@@ -4,7 +4,6 @@ Esta seção apresenta o escopo entregue, as regras de negócio, os perfis de ac
 
 Para o detalhamento de fluxos, cenários de aceitação e rotas previstos, consulte o **Documento de Requisitos** do projeto. Para os detalhes técnicos de implementação do servidor (arquitetura, pastas, testes e como adicionar rotas), consulte o **KT do Backend** (`KT_BACKEND`). Para o mapeamento de telas, rotas e perfis do frontend, consulte o **KT do Frontend**. Para a execução dos testes manuais e automatizados e seus resultados, consulte o **KT de QA**. Para a explicação dos termos em linguagem simples, consulte o **Glossário do AnalisaAI** (`docs/Glossario_AnalisaAI.md`).
 
-> Quando houver diferença entre o Documento de Requisitos e esta seção, **prevalece o que está descrito aqui**, pois ela reflete o sistema como foi entregue.
 
 **Sumário**
 
