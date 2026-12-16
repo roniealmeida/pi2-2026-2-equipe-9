@@ -1,4 +1,4 @@
-# Glossário AnalisaAI
+# Glossário do AnalisaAI
 
 Este glossário explica, em linguagem simples, os termos técnicos usados na documentação do **AnalisaAI**, plataforma web que ajuda a identificar plantas tóxicas para animais de criação a partir de fotos. Os termos estão em ordem alfabética.
 
@@ -24,7 +24,7 @@ Aviso exibido junto aos resultados dizendo que a resposta da inteligência artif
 ## B
 
 **Base de conhecimento**
-Coleção de fichas de espécies de plantas mantida pelo sistema, com fotos, nomes, características, toxicidade e animais afetados. Somente as fichas **validadas** fazem parte da base oficial e aparecem para os produtores.
+Coleção de fichas de espécies de plantas mantida pelo sistema, com fotos, nomes, características, toxicidade e animais afetados. Somente as fichas **aprovadas** fazem parte da base oficial e aparecem para os produtores.
 
 **Bloqueio de conta**
 Medida que impede temporariamente o acesso de um usuário. Pode ser feita por um administrador ou ocorrer automaticamente após várias tentativas erradas de senha.
@@ -165,9 +165,8 @@ Envio automático das fotos guardadas no aparelho para o sistema, assim que a in
 **Status de validação**
 Etapa em que uma ficha de espécie se encontra:
 
-- **Pendente:** acabou de ser cadastrada e ainda não foi conferida.
-- **Revisado:** um técnico já conferiu as informações.
-- **Validado:** foi aprovada e passa a fazer parte da base oficial.
+- **Pendente:** acabou de ser cadastrada por um técnico e ainda não foi conferida.
+- **Aprovada:** foi aprovada por um administrador ou por um técnico com permissão de aprovação, e passa a fazer parte da base oficial. Quem cadastrou a ficha não pode aprová-la.
 
 **Superadministrador**
 Veja *Perfil de acesso*.
